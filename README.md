@@ -1,4 +1,4 @@
-# AI Engineer Learnings
+# Production AI Engineering
 
 A small collection of hands-on AI engineering projects and design exercises focused on the part of AI work I care about most: **making probabilistic systems reliable enough to use in real software**.
 
