@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+import logging
 from threading import RLock
 from typing import Any, Callable, ContextManager, Dict, List, Mapping, Optional
 import time
+
+logger = logging.getLogger(__name__)
 
 
 class RunStatus(str, Enum):
@@ -26,6 +29,7 @@ class ClaimStatus(str, Enum):
     ACQUIRED = "acquired"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
+    UNRESOLVED = "unresolved"
 
 
 class ReviewReason(str, Enum):
@@ -33,15 +37,24 @@ class ReviewReason(str, Enum):
 
     APPROVAL = "approval"  # execute(..., approved=True) or close()
     RETRIES_EXHAUSTED = "retries_exhausted"  # resume() or close()
+    OUTCOME_UNKNOWN = "outcome_unknown"  # resolve_unknown()
     LEASE_LOST = "lease_lost"  # close()
 
 
 class TransientToolError(RuntimeError):
-    """A failure that may succeed on retry."""
+    """The action did not happen, and trying again may work.
+
+    Do not raise this for a timeout after the request was sent. The action may
+    have happened, so raise UnknownOutcomeError instead.
+    """
+
+
+class UnknownOutcomeError(RuntimeError):
+    """The action may have happened. For example, the reply was lost."""
 
 
 class PermanentToolError(RuntimeError):
-    """A failure that should not be retried."""
+    """The action did not happen, and trying again will not help."""
 
 
 class InvalidTransition(RuntimeError):
@@ -121,6 +134,10 @@ class RunState:
     ) -> None:
         self._move(RunStatus.NEEDS_REVIEW, kind, detail, error=error, reason=reason)
 
+    def pause(self, detail: str) -> None:
+        """Nothing is in flight, so execute() may pick the run up again."""
+        self._move(RunStatus.PENDING, "interrupted", detail)
+
     def _move(
         self,
         status: RunStatus,
@@ -156,6 +173,8 @@ class InMemoryStore:
         self.lease_seconds = lease_seconds
         self.clock = clock
         self._leases_by_idempotency_key: Dict[str, IdempotencyLease] = {}
+        # Keys whose action may have happened, with the run that must be resolved.
+        self._unresolved_keys: Dict[str, str] = {}
         self._next_lease_token = 0
         self._lock = RLock()
 
@@ -176,6 +195,12 @@ class InMemoryStore:
                 return IdempotencyClaim(
                     ClaimStatus.COMPLETED,
                     self.results_by_idempotency_key[key],
+                )
+
+            if key in self._unresolved_keys:
+                return IdempotencyClaim(
+                    ClaimStatus.UNRESOLVED,
+                    owner_id=self._unresolved_keys[key],
                 )
 
             now = self.clock()
@@ -199,15 +224,24 @@ class InMemoryStore:
                 reclaimed=existing_lease is not None,
             )
 
-    def renew_idempotency_key(self, key: str, lease_token: int) -> bool:
-        """Extend a lease only if the caller still owns the latest token."""
+    def renew_idempotency_key(
+        self,
+        key: str,
+        lease_token: int,
+        *,
+        allow_expired: bool = False,
+    ) -> bool:
+        """Extend a lease only if the caller still owns the latest token.
+
+        allow_expired also renews a lease that ran out before anyone took it over.
+        """
         with self._lock:
             lease = self._leases_by_idempotency_key.get(key)
             now = self.clock()
             if (
                 lease is None
                 or lease.token != lease_token
-                or lease.expires_at <= now
+                or (lease.expires_at <= now and not allow_expired)
             ):
                 return False
 
@@ -233,6 +267,21 @@ class InMemoryStore:
             self.results_by_idempotency_key[key] = result
             del self._leases_by_idempotency_key[key]
             return True
+
+    def block_idempotency_key(self, key: str, lease_token: int, run_id: str) -> bool:
+        """Stop every run from using the key until resolve_idempotency_key."""
+        with self._lock:
+            if not self.release_idempotency_key(key, lease_token):
+                return False
+            self._unresolved_keys[key] = run_id
+            return True
+
+    def resolve_idempotency_key(self, key: str, *, happened: bool, result: Any = None) -> None:
+        """Unblock the key. If the action happened, later runs get its result."""
+        with self._lock:
+            del self._unresolved_keys[key]
+            if happened:
+                self.results_by_idempotency_key[key] = result
 
     def release_idempotency_key(self, key: str, lease_token: int) -> bool:
         with self._lock:
@@ -293,10 +342,8 @@ class AgentRuntime:
                 state.approved = True
                 state.record("approved", "Tool execution was approved")
 
-            lease_token = self._start(state)
-        if lease_token is None:
-            return state
-        return self._call_tool(state, lease_token)
+            claim = self._start(state)
+        return self._call_tool(state, claim) if claim else state
 
     def resume(
         self,
@@ -312,13 +359,14 @@ class AgentRuntime:
             state = self._in_review(run_id, ReviewReason.RETRIES_EXHAUSTED)
             state.attempt_limit = state.attempts + additional_attempts
             state.record("resumed", f"{reviewer} allowed {additional_attempts} more")
-            lease_token = self._start(state)
-        if lease_token is None:
-            return state
-        return self._call_tool(state, lease_token)
+            claim = self._start(state)
+        return self._call_tool(state, claim) if claim else state
 
     def close(self, run_id: str, *, reviewer: str, note: str) -> RunState:
-        """A person ends a run that is in review, without calling the tool."""
+        """A person ends a run that is in review, without calling the tool.
+
+        An unknown outcome cannot be closed, because its key would stay blocked.
+        """
         with self.store.transaction():
             state = self._in_review(
                 run_id,
@@ -327,6 +375,29 @@ class AgentRuntime:
                 ReviewReason.LEASE_LOST,
             )
             state.fail(f"Closed by {reviewer}: {note}", "closed")
+            return state
+
+    def resolve_unknown(
+        self,
+        run_id: str,
+        *,
+        reviewer: str,
+        happened: bool,
+        result: Any = None,
+    ) -> RunState:
+        """A person records whether the action happened. The tool is not called."""
+        with self.store.transaction():
+            state = self._in_review(run_id, ReviewReason.OUTCOME_UNKNOWN)
+            self.store.resolve_idempotency_key(
+                state.request.idempotency_key, happened=happened, result=result
+            )
+            if happened:
+                state.succeed(result, "outcome_resolved", f"{reviewer}: it happened")
+            else:
+                state.fail(
+                    f"{reviewer} confirmed that the action did not happen",
+                    "outcome_resolved",
+                )
             return state
 
     def _in_review(self, run_id: str, *reasons: ReviewReason) -> RunState:
@@ -338,8 +409,8 @@ class AgentRuntime:
             raise InvalidTransition(f"run {run_id!r} does not allow this decision: {found}")
         return state
 
-    def _start(self, state: RunState) -> Optional[int]:
-        """Claim the key. Returns a lease token only if the tool should be called."""
+    def _start(self, state: RunState) -> Optional[IdempotencyClaim]:
+        """Claim the key. Returns the claim only if this worker should continue."""
         request = state.request
         if request.tool_name not in self.tools:
             state.fail(f"Unknown tool: {request.tool_name}", "configuration_error")
@@ -362,6 +433,12 @@ class AgentRuntime:
             state.record("duplicate_in_progress", f"Run {claim.owner_id} owns this idempotency key")
             return None
 
+        if claim.status == ClaimStatus.UNRESOLVED:
+            state.status = RunStatus.WAITING
+            state.review_reason = None
+            state.record("outcome_unresolved", f"Run {claim.owner_id} may already have acted")
+            return None
+
         if claim.lease_token is None:
             raise AssertionError("acquired claim must include a lease token")
         if claim.reclaimed:
@@ -369,12 +446,17 @@ class AgentRuntime:
         state.status = RunStatus.RUNNING
         state.review_reason = None
         state.lease_token = claim.lease_token
-        return claim.lease_token
+        return claim
 
-    def _call_tool(self, state: RunState, lease_token: int) -> RunState:
+    def _call_tool(self, state: RunState, claim: IdempotencyClaim) -> RunState:
         request = state.request
         key = request.idempotency_key
+        lease_token = claim.lease_token
         tool = self.tools[request.tool_name]
+        last_error = state.error
+        # True while the action may have happened without a recorded result. The
+        # previous owner of a reclaimed lease may have acted before it stopped.
+        uncertain = claim.reclaimed
         settled = False
 
         def settle(
@@ -395,9 +477,22 @@ class AgentRuntime:
         def release() -> bool:
             return self.store.release_idempotency_key(key, lease_token)
 
-        last_error = state.error
+        def block(detail: str) -> RunState:
+            return settle(
+                lambda: self.store.block_idempotency_key(key, lease_token, state.run_id),
+                lambda: state.ask_reviewer(
+                    ReviewReason.OUTCOME_UNKNOWN,
+                    "outcome_unknown",
+                    detail,
+                    error=last_error or detail,
+                ),
+            )
+
         try:
             while True:
+                if uncertain:
+                    return block("The action may have happened, so it was not repeated")
+
                 if state.attempts >= state.attempt_limit:
                     return settle(
                         release,
@@ -409,19 +504,35 @@ class AgentRuntime:
                         ),
                     )
 
-                state.attempts += 1
-                state.record("tool_attempt", request.tool_name)
+                with self.store.transaction():
+                    # Another worker may have taken over while this one was waiting.
+                    if not self.store.renew_idempotency_key(key, lease_token, allow_expired=True):
+                        return settle(lambda: False, lambda: None)
+                    state.attempts += 1
+                    state.record("tool_attempt", request.tool_name)
+
+                uncertain = True  # until the tool says otherwise
                 try:
                     result = tool(request.payload)
                 except TransientToolError as exc:
+                    uncertain = False
                     last_error = str(exc)
                     state.record("transient_error", last_error)
+                except UnknownOutcomeError as exc:
+                    last_error = str(exc)
+                    state.record("reply_lost", last_error)
                 except PermanentToolError as exc:
                     error = str(exc)
                     return settle(release, lambda: state.fail(error, "permanent_error"))
-                except Exception as exc:  # unexpected bugs are not automatically retry-safe
-                    error = f"{type(exc).__name__}: {exc}"
-                    return settle(release, lambda: state.fail(error, "unexpected_error"))
+                except Exception as exc:  # a bug here may come after the action
+                    last_error = f"{type(exc).__name__}: {exc}"
+                    state.record("unexpected_error", last_error)
+                    logger.exception(
+                        "Tool %s failed unexpectedly in run %s",
+                        request.tool_name,
+                        state.run_id,
+                    )
+                    return block("The tool failed without saying whether it acted")
                 else:
                     return settle(
                         lambda: self.store.complete_idempotency_key(key, lease_token, result),
@@ -429,11 +540,14 @@ class AgentRuntime:
                         result,
                     )
 
-                if state.attempts < state.attempt_limit:
+                if not uncertain and state.attempts < state.attempt_limit:
                     self.sleeper(self.backoff_seconds(state.attempts))
         finally:
-            if not settled:
-                release()
+            # Only reached unsettled when the worker itself was interrupted.
+            if not settled and uncertain:
+                block("The worker stopped before the outcome was known")
+            elif not settled:
+                settle(release, lambda: state.pause("The worker stopped between attempts"))
 
     def _lose_lease(self, state: RunState, lease_token: int, result: Any) -> None:
         """Another worker took the key. Keep what this one learned, but do not save it."""

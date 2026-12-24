@@ -89,20 +89,17 @@ class EndedRuns(unittest.TestCase):
     def test_a_late_worker_cannot_undo_a_finished_run(self):
         clock = ManualClock()
         store = InMemoryStore(lease_seconds=30, clock=clock)
-        takeovers = []
 
         def slow(payload):
-            if not takeovers:
-                takeovers.append("started")
-                clock.now += 31
-                rt.execute("run", REQUEST)  # a second worker picks up the same run
-                return "late result"
-            return "first result"
+            clock.now += 31
+            rt.execute("run", REQUEST)  # a second worker picks up the same run
+            rt.resolve_unknown("run", reviewer="reviewer-1", happened=True, result="confirmed")
+            return "late result"
 
         rt = runtime(slow, store=store)
         state = rt.execute("run", REQUEST)
 
-        self.assertEqual((RunStatus.SUCCEEDED, "first result"), (state.status, state.result))
+        self.assertEqual((RunStatus.SUCCEEDED, "confirmed"), (state.status, state.result))
         self.assertEqual("late result", state.unsaved_result)
         self.assertEqual("lease_lost", kinds(state)[-1])
 
