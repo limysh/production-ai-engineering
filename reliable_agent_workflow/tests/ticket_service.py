@@ -66,7 +66,8 @@ class TicketService:
         else:
             ticket = 456 + len(self.tickets)
             self.tickets.append(ticket)
-            self.tickets_by_key[idempotency_key] = ticket
+            if idempotency_key is not None:
+                self.tickets_by_key[idempotency_key] = ticket
         if behaviour == "lost":
             raise UnknownOutcomeError("timed out waiting for a reply")
         if behaviour == "garbled":
