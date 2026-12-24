@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+import json
 import logging
 from threading import RLock
 from typing import Any, Callable, ContextManager, Dict, List, Mapping, Optional, Union
@@ -98,6 +99,50 @@ class ToolRequest:
 
 
 @dataclass(frozen=True)
+class Operation:
+    """What a run was asked to do, copied from the request when the run began.
+
+    The payload is held as text, so nothing that keeps a reference to the
+    original can change it. Each read of payload builds a new copy.
+    """
+
+    tool_name: str
+    payload_json: str
+    idempotency_key: str
+    requires_review: bool
+
+    @classmethod
+    def from_request(cls, request: ToolRequest) -> Operation:
+        try:
+            payload_json = json.dumps(
+                _plain_json(request.payload), sort_keys=True, allow_nan=False
+            )
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise ValueError(f"payload must be plain JSON: {exc}") from exc
+        return cls(
+            request.tool_name,
+            payload_json,
+            request.idempotency_key,
+            request.requires_review,
+        )
+
+    @property
+    def payload(self) -> Dict[str, Any]:
+        return json.loads(self.payload_json)
+
+
+def _plain_json(value: Any) -> Any:
+    """Copy nested mappings and lists. json.dumps would turn the key 1 into "1"."""
+    if isinstance(value, Mapping):
+        if not all(isinstance(key, str) for key in value):
+            raise ValueError("object keys must be strings")
+        return {key: _plain_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain_json(item) for item in value]
+    return value
+
+
+@dataclass(frozen=True)
 class RunEvent:
     kind: str
     detail: str
@@ -131,8 +176,8 @@ class RunState:
     # A result that arrived after another worker had taken over the key.
     unsaved_result: Any = None
     events: List[RunEvent] = field(default_factory=list)
-    # Set on first use, so later calls and decisions apply to the same request.
-    request: Optional[ToolRequest] = None
+    # Set on first use, so later calls and decisions apply to the same operation.
+    operation: Optional[Operation] = None
     approved: bool = False
     attempt_limit: int = 0
     lease_token: Optional[int] = None
@@ -350,19 +395,20 @@ class AgentRuntime:
         approved: bool = False,
     ) -> RunState:
         """Run the tool once per operation. A run that has ended is returned as is."""
+        operation = Operation.from_request(request)
         with self.store.transaction():
             state = self.store.run(run_id)
-            if state.request is None:
-                state.request = request
+            if state.operation is None:
+                state.operation = operation
                 state.attempt_limit = self.max_attempts
-            elif state.request != request:
+            elif state.operation != operation:
                 raise ValueError(f"run {run_id!r} already belongs to a different request")
 
             if state.ended:
                 state.record("run_already_ended", state.status.value)
                 return state
 
-            if request.requires_review and not state.approved:
+            if operation.requires_review and not state.approved:
                 if not approved:
                     state.ask_reviewer(
                         ReviewReason.APPROVAL,
@@ -420,7 +466,7 @@ class AgentRuntime:
         with self.store.transaction():
             state = self._in_review(run_id, ReviewReason.OUTCOME_UNKNOWN)
             self.store.resolve_idempotency_key(
-                state.request.idempotency_key, happened=happened, result=result
+                state.operation.idempotency_key, happened=happened, result=result
             )
             if happened:
                 state.succeed(result, "outcome_resolved", f"{reviewer}: it happened")
@@ -442,12 +488,12 @@ class AgentRuntime:
 
     def _start(self, state: RunState) -> Optional[IdempotencyClaim]:
         """Claim the key. Returns the claim only if this worker should continue."""
-        request = state.request
-        if request.tool_name not in self.tools:
-            state.fail(f"Unknown tool: {request.tool_name}", "configuration_error")
+        operation = state.operation
+        if operation.tool_name not in self.tools:
+            state.fail(f"Unknown tool: {operation.tool_name}", "configuration_error")
             return None
 
-        claim = self.store.claim_idempotency_key(request.idempotency_key, state.run_id)
+        claim = self.store.claim_idempotency_key(operation.idempotency_key, state.run_id)
         if claim.status == ClaimStatus.COMPLETED:
             state.succeed(
                 claim.result,
@@ -480,10 +526,10 @@ class AgentRuntime:
         return claim
 
     def _call_tool(self, state: RunState, claim: IdempotencyClaim) -> RunState:
-        request = state.request
-        key = request.idempotency_key
+        operation = state.operation
+        key = operation.idempotency_key
         lease_token = claim.lease_token
-        tool = self.tools[request.tool_name]
+        tool = self.tools[operation.tool_name]
         arguments = {"idempotency_key": key} if tool.accepts_idempotency_key else {}
         last_error = state.error
         # True while the action may have happened without a recorded result. The
@@ -512,7 +558,7 @@ class AgentRuntime:
         def save(result: Any, kind: str) -> RunState:
             return settle(
                 lambda: self.store.complete_idempotency_key(key, lease_token, result),
-                lambda: state.succeed(result, kind, request.tool_name),
+                lambda: state.succeed(result, kind, operation.tool_name),
                 result,
             )
 
@@ -556,12 +602,12 @@ class AgentRuntime:
                     if not self.store.renew_idempotency_key(key, lease_token, allow_expired=True):
                         return settle(lambda: False, lambda: None)
                     state.attempts += 1
-                    state.record("tool_attempt", request.tool_name)
+                    state.record("tool_attempt", operation.tool_name)
 
                 earlier_attempt_uncertain = uncertain
                 uncertain = True  # until the tool says otherwise
                 try:
-                    result = tool.run(request.payload, **arguments)
+                    result = tool.run(operation.payload, **arguments)
                 except TransientToolError as exc:
                     uncertain = earlier_attempt_uncertain
                     last_error = str(exc)
@@ -580,7 +626,7 @@ class AgentRuntime:
                     state.record("unexpected_error", last_error)
                     logger.exception(
                         "Tool %s failed unexpectedly in run %s",
-                        request.tool_name,
+                        operation.tool_name,
                         state.run_id,
                     )
                     return block("The tool failed without saying whether it acted")
@@ -601,7 +647,7 @@ class AgentRuntime:
         if tool.find_result is None:
             return None
         try:
-            return tool.find_result(state.request.idempotency_key, state.request.payload)
+            return tool.find_result(state.operation.idempotency_key, state.operation.payload)
         except Exception as exc:
             state.record("lookup_failed", f"{type(exc).__name__}: {exc}")
             logger.exception("Could not check the outcome of run %s", state.run_id)
