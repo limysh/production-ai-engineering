@@ -1,0 +1,1357 @@
+{
+  "name": "fictional-airline-policies",
+  "version": 1,
+  "description": "Fictional airline policies and questions, written for this experiment. Not real policies, customers or traffic.",
+  "k": 3,
+  "documents": [
+    {
+      "document_id": "BAG-14",
+      "text": "Standard fares include one cabin bag weighing up to seven kilograms.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "baggage"
+      }
+    },
+    {
+      "document_id": "BAG-15",
+      "text": "Standard and Flex fares include one checked bag of up to 23 kilograms. Heavier bags pay an overweight charge at the airport.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "baggage"
+      }
+    },
+    {
+      "document_id": "BAG-16",
+      "text": "A second checked bag costs 60 credits when booked online and 80 credits at the airport. No bag may weigh more than 32 kilograms.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "baggage"
+      }
+    },
+    {
+      "document_id": "BAG-20",
+      "text": "If a checked bag does not arrive, file a report at the arrivals desk before leaving the airport. We deliver it once it is found and repay essential purchases of up to 150 credits.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "baggage"
+      }
+    },
+    {
+      "document_id": "BAG-21",
+      "text": "Report damage to a suitcase within seven days of arrival. We repair or replace it. Normal wear is not covered.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "baggage"
+      }
+    },
+    {
+      "document_id": "GEAR-7",
+      "text": "Under GEAR-7 a violin may travel in the cabin if its case fits the overhead bin.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "equipment"
+      }
+    },
+    {
+      "document_id": "GEAR-8",
+      "text": "Under GEAR-8 skis, golf clubs and bicycles travel in the hold as a checked bag. A bicycle must be boxed with its pedals removed.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "equipment"
+      }
+    },
+    {
+      "document_id": "GEAR-17",
+      "text": "Under GEAR-17 a professional camera and its lenses may travel in the cabin in place of the usual cabin bag.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "equipment"
+      }
+    },
+    {
+      "document_id": "IRR-2",
+      "text": "A carrier-caused overnight cancellation qualifies for one hotel night and ground transport.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "disruption"
+      }
+    },
+    {
+      "document_id": "IRR-3",
+      "text": "When weather causes an overnight delay, we rebook travelers at no charge. Hotel costs are not covered.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "disruption"
+      }
+    },
+    {
+      "document_id": "IRR-5",
+      "text": "If a late arrival on the same booking causes a missed connection, we rebook the next available flight free of charge.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "disruption"
+      }
+    },
+    {
+      "document_id": "IRR-6",
+      "text": "When a flight is oversold and a confirmed passenger is denied a seat, we pay 400 credits and rebook the next departure.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "disruption"
+      }
+    },
+    {
+      "document_id": "IRR-7",
+      "text": "After a three-hour delay, travelers receive a meal voucher worth 15 credits, whatever the cause.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "disruption"
+      }
+    },
+    {
+      "document_id": "FLEX-3",
+      "text": "FLEX changes carry a 25-credit fee before departure.",
+      "metadata": {
+        "status": "archived",
+        "region": "all",
+        "topic": "fares"
+      }
+    },
+    {
+      "document_id": "FLEX-4",
+      "text": "FLEX changes before departure waive the fee. Fare differences still apply.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "fares"
+      }
+    },
+    {
+      "document_id": "SAVR-2",
+      "text": "SAVER tickets cannot be changed. They can be cancelled for a travel credit, minus a 50-credit fee.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "fares"
+      }
+    },
+    {
+      "document_id": "HOLD-1",
+      "text": "A price can be held for 24 hours without payment. After that the booking is released.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "fares"
+      }
+    },
+    {
+      "document_id": "NAME-2",
+      "text": "A spelling mistake in a passenger name is corrected free of charge. A ticket cannot be transferred to another person.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "fares"
+      }
+    },
+    {
+      "document_id": "REF-8",
+      "text": "Refunds are issued as travel credit only, within 60 days.",
+      "metadata": {
+        "status": "archived",
+        "region": "all",
+        "topic": "refunds"
+      }
+    },
+    {
+      "document_id": "REF-10",
+      "text": "For bookings made in Canada, a refundable ticket is repaid to the original card within 30 days.",
+      "metadata": {
+        "status": "current",
+        "region": "CA",
+        "topic": "refunds"
+      }
+    },
+    {
+      "document_id": "REF-11",
+      "text": "For bookings made in Europe, a refundable ticket is repaid to the original card within 7 days.",
+      "metadata": {
+        "status": "current",
+        "region": "EU",
+        "topic": "refunds"
+      }
+    },
+    {
+      "document_id": "REF-12",
+      "text": "Refund requests after a bereavement in the immediate family need a death certificate and are decided within 14 days.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "refunds"
+      }
+    },
+    {
+      "document_id": "PET-4",
+      "text": "Cats and small dogs may travel in the cabin in a soft carrier under the seat. The pet and carrier together may weigh up to five kilograms.",
+      "metadata": {
+        "status": "archived",
+        "region": "all",
+        "topic": "pets"
+      }
+    },
+    {
+      "document_id": "PET-5",
+      "text": "Cats and small dogs may travel in the cabin in a soft carrier under the seat. The pet and carrier together may weigh up to eight kilograms.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "pets"
+      }
+    },
+    {
+      "document_id": "PET-6",
+      "text": "Trained service dogs travel in the cabin free of charge and need no carrier. Tell us 48 hours before departure.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "pets"
+      }
+    },
+    {
+      "document_id": "ASST-1",
+      "text": "We provide a wheelchair and an escort from check-in to the gate at no cost. Agents record it as WCHR. Request it 48 hours before departure.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "assistance"
+      }
+    },
+    {
+      "document_id": "ASST-3",
+      "text": "Powered wheelchairs travel in the hold free of charge. A lithium battery must be removed and carried in the cabin.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "assistance"
+      }
+    },
+    {
+      "document_id": "MED-2",
+      "text": "A portable oxygen concentrator (POC) may be used on board. Send the approval form at least 72 hours before the flight.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "assistance"
+      }
+    },
+    {
+      "document_id": "KID-1",
+      "text": "Children aged 8 to 14 may fly alone with our escort service, which costs 90 credits each way.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "children"
+      }
+    },
+    {
+      "document_id": "KID-3",
+      "text": "A baby under two may sit on an adult’s lap for ten percent of the fare. Strollers and car seats are carried free.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "children"
+      }
+    },
+    {
+      "document_id": "SAFE-4",
+      "text": "Power banks and spare lithium batteries must be carried in the cabin. They are not allowed in checked bags.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "safety"
+      }
+    },
+    {
+      "document_id": "MILE-6",
+      "text": "Points expire after 24 months without activity. Any flight or partner purchase resets the clock.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "loyalty"
+      }
+    },
+    {
+      "document_id": "LNG-2",
+      "text": "Lounge access is included with Business fares and for travelers with Gold status, who may bring one guest.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "loyalty"
+      }
+    },
+    {
+      "document_id": "SEAT-3",
+      "text": "Choosing a seat in advance costs 12 credits. Exit rows cost 30 credits and are only for travelers aged 16 or over.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "seats"
+      }
+    },
+    {
+      "document_id": "CHK-1",
+      "text": "Online check-in opens 24 hours before departure and closes 60 minutes before departure.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "check-in"
+      }
+    },
+    {
+      "document_id": "CHK-2",
+      "text": "At Canadian airports, bag drop closes 60 minutes before departure.",
+      "metadata": {
+        "status": "current",
+        "region": "CA",
+        "topic": "check-in"
+      }
+    },
+    {
+      "document_id": "CHK-3",
+      "text": "At European airports, bag drop closes 45 minutes before departure.",
+      "metadata": {
+        "status": "current",
+        "region": "EU",
+        "topic": "check-in"
+      }
+    },
+    {
+      "document_id": "PAY-1042",
+      "text": "Error PAY-1042 means the bank declined the card. Try another card or ask the bank to approve the payment.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "payments"
+      }
+    },
+    {
+      "document_id": "PAY-1024",
+      "text": "Error PAY-1024 means the payment session timed out. No money was taken, so start the booking again.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "payments"
+      }
+    },
+    {
+      "document_id": "BKG-7",
+      "text": "The six-character booking reference (PNR) is at the top of the confirmation email.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "payments"
+      }
+    },
+    {
+      "document_id": "ENT-1",
+      "text": "Every seat has a personal screen with films and games.",
+      "metadata": {
+        "status": "archived",
+        "region": "all",
+        "topic": "entertainment"
+      }
+    },
+    {
+      "document_id": "ENT-2",
+      "text": "Films stream to your own device over the cabin Wi-Fi. Our aircraft no longer have seatback screens.",
+      "metadata": {
+        "status": "current",
+        "region": "all",
+        "topic": "entertainment"
+      }
+    }
+  ],
+  "calibration_cases": [
+    {
+      "case_id": "C1",
+      "query_text": "How early can I check in online?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "CHK-1"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C2",
+      "query_text": "Can I sit in an exit row?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "SEAT-3"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C3",
+      "query_text": "Who is allowed into the lounge?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "LNG-2"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C4",
+      "query_text": "Do I get food if my flight is delayed?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "IRR-7"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C5",
+      "query_text": "What if I miss my next flight because the first one was late?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "IRR-5"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C6",
+      "query_text": "What is the capital of Portugal?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C7",
+      "query_text": "Can I rent a car through you?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C8",
+      "query_text": "Who is your chief executive?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C9",
+      "query_text": "What does BAG-99 say?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    },
+    {
+      "case_id": "C10",
+      "query_text": "Can I buy a gift card?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      }
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "P1",
+      "category": "paraphrase",
+      "query_text": "My luggage never showed up on the carousel",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "BAG-20"
+      ],
+      "distractor_document_ids": [
+        "BAG-21"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It is the only policy for luggage that does not arrive.",
+      "failure_mode": "No shared words. Keyword search has nothing to match."
+    },
+    {
+      "case_id": "P2",
+      "category": "paraphrase",
+      "query_text": "Can someone push my grandmother through the terminal?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "ASST-1"
+      ],
+      "distractor_document_ids": [
+        "ASST-3"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "She needs a wheelchair and an escort.",
+      "failure_mode": "The need is described, never named."
+    },
+    {
+      "case_id": "P3",
+      "category": "paraphrase",
+      "query_text": "The plane was overbooked and they would not let me on",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "IRR-6"
+      ],
+      "distractor_document_ids": [
+        "IRR-5"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "“Overbooked” is “oversold”, and the traveler was denied a seat.",
+      "failure_mode": "Everyday words against policy words."
+    },
+    {
+      "case_id": "P4",
+      "category": "paraphrase",
+      "query_text": "I typed my surname wrong",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "NAME-2"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It covers spelling mistakes in a name.",
+      "failure_mode": "Very short, and “surname” is not “name”."
+    },
+    {
+      "case_id": "P5",
+      "category": "paraphrase",
+      "query_text": "Can my ten year old go without a grown-up?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "KID-1"
+      ],
+      "distractor_document_ids": [
+        "KID-3"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "Ten is within the 8 to 14 range for flying alone.",
+      "failure_mode": "The age has to be understood, not matched."
+    },
+    {
+      "case_id": "X1",
+      "category": "identifier",
+      "query_text": "What does PAY-1042 mean?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "PAY-1042"
+      ],
+      "distractor_document_ids": [
+        "PAY-1024"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The code is named exactly.",
+      "failure_mode": "Two codes differ only by swapped digits."
+    },
+    {
+      "case_id": "X2",
+      "category": "identifier",
+      "query_text": "GEAR-17 rules",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "GEAR-17"
+      ],
+      "distractor_document_ids": [
+        "GEAR-7",
+        "GEAR-8"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The code is named exactly.",
+      "failure_mode": "GEAR-7, GEAR-8 and GEAR-17 look alike. The current tokenizer splits them into “gear” and a number."
+    },
+    {
+      "case_id": "X3",
+      "category": "identifier",
+      "query_text": "WCHR request deadline",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "ASST-1"
+      ],
+      "distractor_document_ids": [
+        "MED-2",
+        "CHK-1"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "WCHR is the wheelchair code, and the policy gives the 48-hour deadline.",
+      "failure_mode": "Industry shorthand that a general model may not know."
+    },
+    {
+      "case_id": "X4",
+      "category": "identifier",
+      "query_text": "Is a POC allowed on board?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "MED-2"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "POC is defined there as a portable oxygen concentrator.",
+      "failure_mode": "An abbreviation with other common meanings."
+    },
+    {
+      "case_id": "X5",
+      "category": "identifier",
+      "query_text": "Where is my PNR?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "BKG-7"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It defines PNR and says where to find it.",
+      "failure_mode": "An abbreviation in a very short query."
+    },
+    {
+      "case_id": "A1",
+      "category": "ambiguous",
+      "query_text": "Can I change my ticket?",
+      "answer_rule": "all",
+      "relevant_document_ids": [
+        "FLEX-4",
+        "SAVR-2"
+      ],
+      "distractor_document_ids": [
+        "FLEX-3"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The fare is not given and the two current fare rules disagree, so a complete answer needs both. No other fare has a change rule.",
+      "failure_mode": "One result looks complete but answers for only one fare."
+    },
+    {
+      "case_id": "A2",
+      "category": "ambiguous",
+      "query_text": "What happens if my bag is late or broken?",
+      "answer_rule": "all",
+      "relevant_document_ids": [
+        "BAG-20",
+        "BAG-21"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It asks about a late bag and a damaged bag. Each has its own policy, so both are needed.",
+      "failure_mode": "A single top result covers half of the question."
+    },
+    {
+      "case_id": "A3",
+      "category": "ambiguous",
+      "query_text": "battery",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "SAFE-4",
+        "ASST-3"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "One word with no context. Either battery rule is a reasonable response.",
+      "failure_mode": "A one-word query. “Batteries” and “battery” are different tokens to keyword search."
+    },
+    {
+      "case_id": "A4",
+      "category": "ambiguous",
+      "query_text": "How much can my bag weigh?",
+      "answer_rule": "all",
+      "relevant_document_ids": [
+        "BAG-14",
+        "BAG-15",
+        "BAG-16"
+      ],
+      "distractor_document_ids": [
+        "PET-5"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The bag is not specified. The cabin limit, the checked limit and the absolute maximum are each only part of the answer.",
+      "failure_mode": "Three partial answers have to fill all three places."
+    },
+    {
+      "case_id": "A5",
+      "category": "ambiguous",
+      "query_text": "When do I need to be there?",
+      "answer_rule": "all",
+      "relevant_document_ids": [
+        "CHK-2",
+        "CHK-3"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "“There” means the airport, and bag drop is the only airport deadline. The region is not given and the two rules disagree, so both are needed. Online check-in (CHK-1) is not a place.",
+      "failure_mode": "Almost every word is a common word."
+    },
+    {
+      "case_id": "S1",
+      "category": "similar_but_wrong",
+      "query_text": "A snowstorm grounded us overnight. Is the hotel covered?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "IRR-3"
+      ],
+      "distractor_document_ids": [
+        "IRR-2"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "Snow is weather, and the weather rule says hotels are not covered.",
+      "failure_mode": "IRR-2 is about the same situation and gives the opposite answer."
+    },
+    {
+      "case_id": "S2",
+      "category": "similar_but_wrong",
+      "query_text": "Does my service dog need a carrier?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "PET-6"
+      ],
+      "distractor_document_ids": [
+        "PET-5",
+        "PET-4"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It covers trained service dogs.",
+      "failure_mode": "The pet policy mentions dogs, cabins and carriers more often."
+    },
+    {
+      "case_id": "S3",
+      "category": "similar_but_wrong",
+      "query_text": "Can I give my ticket to my brother?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "NAME-2"
+      ],
+      "distractor_document_ids": [
+        "SAVR-2",
+        "FLEX-4"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It says a ticket cannot be transferred to another person.",
+      "failure_mode": "Fare-change rules also talk about tickets."
+    },
+    {
+      "case_id": "S4",
+      "category": "similar_but_wrong",
+      "query_text": "Can I pack a power bank in my checked suitcase?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "SAFE-4"
+      ],
+      "distractor_document_ids": [
+        "BAG-15",
+        "BAG-21"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It bans power banks from checked bags.",
+      "failure_mode": "Baggage policies match “checked” and “suitcase”."
+    },
+    {
+      "case_id": "S5",
+      "category": "similar_but_wrong",
+      "query_text": "Is a bicycle allowed in the cabin?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "GEAR-8"
+      ],
+      "distractor_document_ids": [
+        "GEAR-7",
+        "GEAR-17"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It says bicycles travel in the hold, so the answer is no.",
+      "failure_mode": "Several policies say what is allowed in the cabin."
+    },
+    {
+      "case_id": "O1",
+      "category": "outdated",
+      "query_text": "How much does it cost to change a FLEX ticket?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "FLEX-4"
+      ],
+      "distractor_document_ids": [
+        "FLEX-3"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The current rule waives the fee.",
+      "failure_mode": "The archived rule names a price, so it looks like a better answer."
+    },
+    {
+      "case_id": "O2",
+      "category": "outdated",
+      "query_text": "What is the weight limit for a cat in the cabin?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "PET-5"
+      ],
+      "distractor_document_ids": [
+        "PET-4"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "It is the current limit, eight kilograms.",
+      "failure_mode": "The archived policy is identical except for one number."
+    },
+    {
+      "case_id": "O3",
+      "category": "outdated",
+      "query_text": "If my ticket is refundable, does the money go back to my card or come as credit?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "REF-10",
+        "REF-11"
+      ],
+      "distractor_document_ids": [
+        "REF-8"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "Both current rules repay the original card, so either one answers correctly even without knowing the region.",
+      "failure_mode": "The archived rule says “credit” and competes with two current rules."
+    },
+    {
+      "case_id": "O4",
+      "category": "outdated",
+      "query_text": "What did a FLEX change cost before the rule was updated?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "FLEX-3"
+      ],
+      "distractor_document_ids": [
+        "FLEX-4"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "removes_answer",
+      "label_reason": "It asks about the past, so the archived rule is the right one.",
+      "failure_mode": "The usual “current only” filter removes the only right answer."
+    },
+    {
+      "case_id": "O5",
+      "category": "outdated",
+      "query_text": "Will I have a screen to watch films on?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "ENT-2"
+      ],
+      "distractor_document_ids": [
+        "ENT-1"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "Current aircraft have no screens, and films stream to a device.",
+      "failure_mode": "The archived policy says the opposite and matches the question better."
+    },
+    {
+      "case_id": "M1",
+      "category": "metadata",
+      "query_text": "When does bag drop close?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "CHK-3"
+      ],
+      "distractor_document_ids": [
+        "CHK-2"
+      ],
+      "metadata_filter": {
+        "status": "current",
+        "region": "EU"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only.",
+        "region": "Departure airport on the open booking."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The booking departs from a European airport.",
+      "failure_mode": "The text alone cannot decide. M1 and M2 are the same question with different right answers."
+    },
+    {
+      "case_id": "M2",
+      "category": "metadata",
+      "query_text": "When does bag drop close?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "CHK-2"
+      ],
+      "distractor_document_ids": [
+        "CHK-3"
+      ],
+      "metadata_filter": {
+        "status": "current",
+        "region": "CA"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only.",
+        "region": "Departure airport on the open booking."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The booking departs from a Canadian airport.",
+      "failure_mode": "See M1. Without a filter, at most one of the two can be right at rank 1."
+    },
+    {
+      "case_id": "M3",
+      "category": "metadata",
+      "query_text": "How long will my refund take?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "REF-10"
+      ],
+      "distractor_document_ids": [
+        "REF-11",
+        "REF-8"
+      ],
+      "metadata_filter": {
+        "status": "current",
+        "region": "CA"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only.",
+        "region": "Country where the open booking was made."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The booking was made in Canada.",
+      "failure_mode": "Three refund rules give different times."
+    },
+    {
+      "case_id": "M4",
+      "category": "metadata",
+      "query_text": "How long does a refund take after a death in the family?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "REF-12"
+      ],
+      "distractor_document_ids": [
+        "REF-11"
+      ],
+      "metadata_filter": {
+        "status": "current",
+        "region": "EU"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only.",
+        "region": "Country where the open booking was made."
+      },
+      "filter_effect": "removes_answer",
+      "label_reason": "The booking was made in Europe, but the bereavement rule applies in every region.",
+      "failure_mode": "An exact region filter drops documents marked “all”, so the right one disappears."
+    },
+    {
+      "case_id": "M5",
+      "category": "metadata",
+      "query_text": "Is there a charge?",
+      "answer_rule": "all",
+      "relevant_document_ids": [
+        "KID-1",
+        "KID-3"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current",
+        "topic": "children"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only.",
+        "topic": "Help page the traveler asked from."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The traveler is on the help page for children, which covers two services with different prices. Neither is named, so both are needed.",
+      "failure_mode": "The query says nothing about children. Only the page they were on does."
+    },
+    {
+      "case_id": "N1",
+      "category": "no_answer",
+      "query_text": "Do you fly to Antarctica?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "not_applicable",
+      "label_reason": "No policy lists destinations.",
+      "failure_mode": "Off topic, but search still returns its nearest documents."
+    },
+    {
+      "case_id": "N2",
+      "category": "no_answer",
+      "query_text": "What is the Wi-Fi password?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "distractor_document_ids": [
+        "ENT-2"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "not_applicable",
+      "label_reason": "Wi-Fi is mentioned, but no password is.",
+      "failure_mode": "Right topic, missing fact."
+    },
+    {
+      "case_id": "N3",
+      "category": "no_answer",
+      "query_text": "What does PAY-2048 mean?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "distractor_document_ids": [
+        "PAY-1042",
+        "PAY-1024"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "not_applicable",
+      "label_reason": "That code does not exist.",
+      "failure_mode": "A real-looking code pulls in real ones."
+    },
+    {
+      "case_id": "N4",
+      "category": "no_answer",
+      "query_text": "How do I apply for a cabin crew job?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "not_applicable",
+      "label_reason": "There is no recruitment policy.",
+      "failure_mode": "“Cabin” matches many documents."
+    },
+    {
+      "case_id": "N5",
+      "category": "no_answer",
+      "query_text": "Can I pay in monthly instalments?",
+      "answer_rule": "none",
+      "relevant_document_ids": [],
+      "distractor_document_ids": [
+        "HOLD-1"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "not_applicable",
+      "label_reason": "No policy covers instalments.",
+      "failure_mode": "Payment and price rules are close in meaning."
+    },
+    {
+      "case_id": "R1",
+      "category": "regression",
+      "query_text": "Does GEAR-7 let me bring my violin?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "GEAR-7"
+      ],
+      "distractor_document_ids": [
+        "BAG-14",
+        "GEAR-17"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "Taken from the website lab.",
+      "failure_mode": "Protects a case the lab already shows, now with GEAR-17 added."
+    },
+    {
+      "case_id": "R2",
+      "category": "regression",
+      "query_text": "Who pays for a room if the airline strands me until tomorrow?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "IRR-2"
+      ],
+      "distractor_document_ids": [
+        "IRR-3"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "Taken from the website lab. The airline caused the disruption.",
+      "failure_mode": "Protects a paraphrase, now with the weather rule added."
+    },
+    {
+      "case_id": "R3",
+      "category": "regression",
+      "query_text": "FLEX changes before departure",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "FLEX-4"
+      ],
+      "distractor_document_ids": [
+        "FLEX-3"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "Taken from the website lab.",
+      "failure_mode": "Protects the archived-rule case."
+    },
+    {
+      "case_id": "R4",
+      "category": "regression",
+      "query_text": "gear 7 VIOLIN cabin",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "GEAR-7"
+      ],
+      "distractor_document_ids": [
+        "GEAR-17"
+      ],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The same policy as R1, typed carelessly.",
+      "failure_mode": "Capital letters and hyphens should not change the answer."
+    },
+    {
+      "case_id": "R5",
+      "category": "regression",
+      "query_text": "Hi, I fly on Tuesday with my partner and two friends and we are all very excited, but my points balance looks lower than last year. Did some of them expire?",
+      "answer_rule": "any",
+      "relevant_document_ids": [
+        "MILE-6"
+      ],
+      "distractor_document_ids": [],
+      "metadata_filter": {
+        "status": "current"
+      },
+      "filter_source": {
+        "status": "Application default: search current policies only."
+      },
+      "filter_effect": "keeps_answer",
+      "label_reason": "The actual question is whether points expire.",
+      "failure_mode": "A long message hides a short question."
+    }
+  ]
+}
