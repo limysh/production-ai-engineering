@@ -10,6 +10,7 @@ from agent_runtime import (
     AgentRuntime,
     ClaimStatus,
     InMemoryStore,
+    Operation,
     PermanentToolError,
     RunStatus,
     ToolRequest,
@@ -181,9 +182,9 @@ class AgentRuntimeTests(unittest.TestCase):
         clock = ManualClock()
         store = InMemoryStore(lease_seconds=5, clock=clock)
 
-        abandoned = store.claim_idempotency_key("operation", "worker-a")
+        abandoned = store.claim_idempotency_key("operation", "worker-a", "fingerprint")
         clock.advance(6)
-        recovered = store.claim_idempotency_key("operation", "worker-b")
+        recovered = store.claim_idempotency_key("operation", "worker-b", "fingerprint")
 
         self.assertEqual(ClaimStatus.ACQUIRED, abandoned.status)
         self.assertEqual(ClaimStatus.ACQUIRED, recovered.status)
@@ -204,26 +205,26 @@ class AgentRuntimeTests(unittest.TestCase):
             )
         )
 
-        completed = store.claim_idempotency_key("operation", "worker-c")
+        completed = store.claim_idempotency_key("operation", "worker-c", "fingerprint")
         self.assertEqual(ClaimStatus.COMPLETED, completed.status)
         self.assertEqual("recovered-result", completed.result)
 
     def test_lease_renewal_keeps_other_workers_waiting(self):
         clock = ManualClock()
         store = InMemoryStore(lease_seconds=5, clock=clock)
-        claim = store.claim_idempotency_key("operation", "worker-a")
+        claim = store.claim_idempotency_key("operation", "worker-a", "fingerprint")
 
         clock.advance(4)
         self.assertTrue(store.renew_idempotency_key("operation", claim.lease_token))
         clock.advance(2)
-        duplicate = store.claim_idempotency_key("operation", "worker-b")
+        duplicate = store.claim_idempotency_key("operation", "worker-b", "fingerprint")
 
         self.assertEqual(ClaimStatus.IN_PROGRESS, duplicate.status)
 
     def test_expired_lease_cannot_be_renewed(self):
         clock = ManualClock()
         store = InMemoryStore(lease_seconds=5, clock=clock)
-        claim = store.claim_idempotency_key("operation", "worker-a")
+        claim = store.claim_idempotency_key("operation", "worker-a", "fingerprint")
 
         clock.advance(5)
 
@@ -236,7 +237,7 @@ class AgentRuntimeTests(unittest.TestCase):
 
         def slow_side_effect(_):
             clock.advance(6)
-            takeover.append(store.claim_idempotency_key("operation", "recovery-worker"))
+            takeover.append(store.claim_idempotency_key("operation", "recovery-worker", fingerprint))
             return "possibly-completed"
 
         runtime = AgentRuntime(
@@ -245,6 +246,7 @@ class AgentRuntimeTests(unittest.TestCase):
             sleeper=lambda _: None,
         )
         request = ToolRequest("mutate", {}, "operation")
+        fingerprint = Operation.from_request(request).fingerprint
 
         state = runtime.execute("original-worker", request)
 
