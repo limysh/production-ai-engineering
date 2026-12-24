@@ -122,6 +122,7 @@ Payloads must be plain JSON: string keys, and no custom objects, circular refere
 
 - **It is not exactly-once execution.** That needs the service's cooperation, and this runtime cannot check that a service keeps its promise.
 - **It is an in-process learning implementation.** Runs, keys and blocked outcomes live in memory and are lost when the process ends.
+- **Human review controls the workflow. It is not authorization.** A run waits until some code passes `approved=True`. The runtime does not check who that is, whether they may decide, or whether `requires_review` should have been set. Any code that can reach the runtime can approve, resume, close or resolve a run, so identity and permissions have to be enforced in front of it.
 - **It stops more often than it needs to.** A tool that declares no support goes to a person after a lost reply or a crashed worker, even when nothing happened.
 - **A lookup can be too early.** If the service might still be processing the request, "not found" is not safe to act on. `find_result` should return `None` then.
 - **A key keeps its meaning after a failure.** Correcting a rejected payload takes a new key. A durable version would need to decide how long to remember keys.

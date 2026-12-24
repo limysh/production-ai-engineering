@@ -82,6 +82,8 @@ For risky actions, the safest runtime behavior is often not "let the model decid
 
 Review has four reasons: approval, exhausted retries, an unknown outcome, and a lost lease. They are kept apart because the safe decision differs. Approving a run does not grant more attempts, and more attempts are not offered while the outcome is unknown. An unknown outcome cannot simply be closed either, because its key would stay blocked with nobody responsible for it.
 
+These are workflow controls, not an authorization system. They decide when a run may continue, not who may say so. A real deployment would authenticate reviewers, check their permissions, and record both before calling the runtime.
+
 `execute()` never makes these decisions. It returns an ended run unchanged, so a queue that delivers the same run twice cannot restart it.
 
 The example also escalates repeated transient failures to review. A real system might instead use different policies per tool: DLQ, operator review, compensating action, or automatic cancellation.
