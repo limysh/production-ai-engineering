@@ -49,6 +49,7 @@ For hybrid retrieval, the same filtered corpus is ranked independently by cosine
 - result ID/score telemetry without storing raw query text
 - small golden-dataset evaluation using Hit Rate@K and Mean Reciprocal Rank
 - configurable retrieval quality floors with actionable failures
+- recorded comparison of vector, BM25 and hybrid retrieval, with and without filters
 - unit tests that use fakes rather than network calls
 
 ## Run it
@@ -80,6 +81,19 @@ No secrets are stored in this repository.
 `golden_dataset.json` is a small, version-controlled evaluation fixture. It contains the corpus embeddings, labelled queries, metadata filters, `k`, and approved minimum scores. `quality_gate.py` rebuilds the index, evaluates every case, and exits non-zero when Hit Rate@K or Mean Reciprocal Rank drops below those floors.
 
 GitHub Actions runs the gate separately from unit tests so a pull request cannot silently change ranking, filtering, embeddings, or evaluation data and reduce the approved retrieval quality. Changes to the golden set or its thresholds should be reviewed as explicit quality decisions, not incidental test updates.
+
+## Comparing retrieval methods
+
+`strategy_evaluation.py` compares vector, BM25 and hybrid search, with and without metadata filters, on 40 labelled questions about 42 fictional policies. The embeddings are real, from a small open model, and saved in the repository, so it needs no key, download or network.
+
+```bash
+python semantic_search/strategy_evaluation.py          # print a summary
+python semantic_search/strategy_evaluation.py --check  # fail if a recorded result changed
+```
+
+On this small dataset, vector search beat hybrid search, and the reasons are more useful than the score. [`EVALUATION_RESULTS.md`](EVALUATION_RESULTS.md) has the findings and limits. [`EVALUATION.md`](EVALUATION.md) has the method, which was committed before any results existed.
+
+It is an illustrative experiment, not a production benchmark. The check protects recorded behaviour and never requires one method to win.
 
 ## Hybrid retrieval
 

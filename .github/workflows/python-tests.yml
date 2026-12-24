@@ -29,3 +29,6 @@ jobs:
 
       - name: Enforce retrieval quality floor
         run: python semantic_search/quality_gate.py
+
+      - name: Check recorded retrieval comparison
+        run: python semantic_search/strategy_evaluation.py --check

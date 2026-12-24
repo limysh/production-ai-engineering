@@ -453,6 +453,22 @@ def differences(saved: Any, current: Any, path: str = "results") -> list[str]:
     return [] if same else [f"{path}: saved {saved!r}, now {current!r}"]
 
 
+def format_results(value: Any, indent: str = "") -> str:
+    """Write JSON with one question or one group of metrics per line."""
+    nested = isinstance(value, (dict, list)) and any(
+        isinstance(item, (dict, list)) and item
+        for item in (value.values() if isinstance(value, dict) else value)
+    )
+    if not nested or (isinstance(value, dict) and "case_id" in value):
+        return json.dumps(value, ensure_ascii=False)
+    inner = indent + " "
+    if isinstance(value, dict):
+        lines = [f"{json.dumps(k)}: {format_results(v, inner)}" for k, v in value.items()]
+        return "{\n" + ",\n".join(inner + line for line in lines) + f"\n{indent}}}"
+    lines = [format_results(item, inner) for item in value]
+    return "[\n" + ",\n".join(inner + line for line in lines) + f"\n{indent}]"
+
+
 def print_summary(results: dict[str, Any]) -> None:
     print(f"{'configuration':<18}{'hit@1':>8}{'hit@3':>8}{'MRR@3':>8}{'recall@3':>10}")
     for name, run in results["configurations"].items():
@@ -481,9 +497,7 @@ def main() -> None:
 
     results = load_and_run()
     if args.write:
-        RESULTS_PATH.write_text(
-            json.dumps(results, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        RESULTS_PATH.write_text(format_results(results) + "\n", encoding="utf-8")
     if args.check:
         saved = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
         changed = differences(saved, json.loads(json.dumps(results)))

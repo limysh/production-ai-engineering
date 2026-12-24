@@ -19,6 +19,7 @@ from strategy_evaluation import (
     differences,
     evaluate_case,
     first_relevant_rank,
+    format_results,
     recall_at_k,
     run_experiment,
     summarize,
@@ -240,6 +241,11 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(1, len(differences(saved, {"rank": 2, "score": 0.5})))
         self.assertEqual(1, len(differences(saved, {"rank": 1, "score": 0.51})))
         self.assertEqual(1, len(differences(saved, {"rank": 1})))
+
+
+    def test_saved_layout_keeps_every_value(self):
+        value = {"a": [{"case_id": "q", "top": [{"score": 0.5}]}], "b": {"c": {}, "d": [1, None]}}
+        self.assertEqual(value, json.loads(format_results(value)))
 
 
 class AbstentionTests(unittest.TestCase):
