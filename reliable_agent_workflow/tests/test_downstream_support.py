@@ -2,7 +2,7 @@
 
 import unittest
 
-from ticket_service import REQUEST, ManualClock, TicketService, kinds, runtime
+from ticket_service import REQUEST, ManualClock, TicketService, claim, kinds, runtime
 
 from agent_runtime import InMemoryStore, ReviewReason, RunStatus, Tool
 
@@ -88,7 +88,7 @@ class ReclaimedKeys(unittest.TestCase):
     def after_a_crash(self, service, tool):
         clock = ManualClock()
         store = InMemoryStore(lease_seconds=30, clock=clock)
-        store.claim_idempotency_key(REQUEST.idempotency_key, "crashed-run")
+        claim(store, REQUEST, "crashed-run")
         service.create(REQUEST.payload, idempotency_key=REQUEST.idempotency_key)
         clock.now += 31
         return runtime(tool, store=store).execute("run", REQUEST)

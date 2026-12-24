@@ -25,11 +25,13 @@ Tool request
     |
     +---- run has ended -------> Return it unchanged
     |
+    +---- different request ---> Refuse; the run keeps its first one
     +---- needs approval ------> Needs review (approval)
     |
     v
 Atomically claim expiring lease
     |
+    +---- other operation -----> Fail; the key belongs to something else
     +---- completed -----------> Return prior result
     +---- in progress ---------> Wait without executing
     +---- outcome unknown -----> Wait until a person resolves it
@@ -75,6 +77,14 @@ create_ticket                                      # neither: stop and ask a per
 
 `accepts_idempotency_key` is a promise about the **service**, not the function. If the service ignores the key, a retry can still create a duplicate, and the runtime cannot tell. The key is never passed to a tool that has not declared support.
 
+## What counts as the same operation
+
+A run copies its request when it starts, and keeps the copy as JSON text. Changing the original afterwards changes nothing that has been approved or stored. If the changed request is sent back with an approval, it is refused. Tools get a fresh copy on every attempt, so they cannot change it either.
+
+A key belongs to the first tool and payload that claim it. Using it for anything else fails with `idempotency_conflict`, whether the first operation is running, finished, failed or unresolved. The order of object keys does not matter.
+
+Payloads must be plain JSON: string keys, and no custom objects, circular references or `NaN`. `execute()` raises `ValueError` for anything else, before the run starts. Tuples reach the tool as lists.
+
 ## Leaving review
 
 `execute()` leaves an ended run alone. Every other way forward is a separate, recorded decision.
@@ -93,6 +103,8 @@ create_ticket                                      # neither: stop and ask a per
 - `RunState` with explicit status, review reason and event history
 - ended runs that cannot be executed again by accident
 - `ToolRequest` with an idempotency key, passed on to tools that declare support
+- runs bound to an unchangeable copy of their request
+- keys bound to a fingerprint of their tool and payload
 - atomic in-process idempotency leases for concurrent duplicate suppression
 - lease expiry and recovery that treats the abandoned action as possibly done
 - lease renewal before each attempt, so a worker that lost its key stops
@@ -112,7 +124,8 @@ create_ticket                                      # neither: stop and ask a per
 - **It is an in-process learning implementation.** Runs, keys and blocked outcomes live in memory and are lost when the process ends.
 - **It stops more often than it needs to.** A tool that declares no support goes to a person after a lost reply or a crashed worker, even when nothing happened.
 - **A lookup can be too early.** If the service might still be processing the request, "not found" is not safe to act on. `find_result` should return `None` then.
-- **A key is not checked against its payload.** Two different requests that share a key get the first one's result.
+- **A key keeps its meaning after a failure.** Correcting a rejected payload takes a new key. A durable version would need to decide how long to remember keys.
+- **A fingerprint is not permission.** It shows that two requests match, not that either is allowed. A key is claimed when a tool is about to run, so waiting for approval does not reserve it.
 - **Services forget keys.** A retry after the service's own retention window is a new request.
 
 ## Run it

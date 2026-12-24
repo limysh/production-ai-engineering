@@ -8,6 +8,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from agent_runtime import (
     AgentRuntime,
     Lookup,
+    Operation,
     PermanentToolError,
     ToolRequest,
     TransientToolError,
@@ -15,6 +16,12 @@ from agent_runtime import (
 )
 
 REQUEST = ToolRequest("create_ticket", {"title": "Broken link"}, "ticket-key")
+
+
+def claim(store, request, run_id):
+    """Take the key as another worker executing the same operation would."""
+    operation = Operation.from_request(request)
+    return store.claim_idempotency_key(operation.idempotency_key, run_id, operation.fingerprint)
 
 
 class ManualClock:

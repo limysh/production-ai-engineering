@@ -1,11 +1,15 @@
 """A run and its key belong to one operation, whatever happens to the request afterwards."""
 
 import copy
+import threading
 import unittest
 
-from ticket_service import runtime
+from ticket_service import REQUEST, ManualClock, TicketService, claim, kinds, runtime
 
 from agent_runtime import (
+    AgentRuntime,
+    ClaimStatus,
+    InMemoryStore,
     Lookup,
     ReviewReason,
     RunStatus,
@@ -112,6 +116,103 @@ class PayloadSnapshot(unittest.TestCase):
                     rt.execute("run", refund(payload))
                 self.assertEqual({}, rt.store.runs)
         self.assertEqual([], self.received)
+
+
+class KeyBinding(unittest.TestCase):
+    """A key that is reused for something else is refused, whatever state it is in."""
+
+    OTHER_PAYLOAD = ToolRequest("create_ticket", {"title": "Something else"}, REQUEST.idempotency_key)
+    OTHER_TOOL = ToolRequest("delete_ticket", REQUEST.payload, REQUEST.idempotency_key)
+
+    def setUp(self):
+        self.service = TicketService()
+        self.deleted = []
+
+    def runtime(self, create=None, **options):
+        tools = {"create_ticket": create or self.service.create, "delete_ticket": self.deleted.append}
+        return AgentRuntime(tools, sleeper=lambda _: None, **options)
+
+    def assert_refused(self, rt):
+        calls = self.service.calls
+        for name, request in (("payload", self.OTHER_PAYLOAD), ("tool", self.OTHER_TOOL)):
+            with self.subTest(different=name):
+                state = rt.execute(f"other-{name}", request)
+                self.assertEqual((RunStatus.FAILED, None, 0), (state.status, state.result, state.attempts))
+                self.assertEqual(["idempotency_conflict"], kinds(state))
+        self.assertEqual((calls, []), (self.service.calls, self.deleted))
+
+    def test_after_the_operation_completed(self):
+        # Before this fix, both requests received the first operation's ticket.
+        rt = self.runtime()
+        rt.execute("run", REQUEST)
+        self.assert_refused(rt)
+        self.assertEqual(456, rt.execute("same-operation", REQUEST).result)
+
+    def test_while_the_operation_is_active(self):
+        started, release = threading.Event(), threading.Event()
+
+        def slow(payload):
+            started.set()
+            self.assertTrue(release.wait(timeout=2))
+            return self.service.create(payload)
+
+        rt = self.runtime(slow)
+        worker = threading.Thread(target=rt.execute, args=("run", REQUEST))
+        worker.start()
+        try:
+            self.assertTrue(started.wait(timeout=2))
+            self.assert_refused(rt)
+            self.assertEqual(RunStatus.WAITING, rt.execute("same-operation", REQUEST).status)
+        finally:
+            release.set()
+            worker.join(timeout=2)
+        self.assertEqual(RunStatus.SUCCEEDED, rt.store.run("run").status)
+
+    def test_while_the_outcome_is_unknown_and_after_it_is_resolved(self):
+        for happened in (True, False):
+            with self.subTest(happened=happened):
+                self.service = TicketService("lost" if happened else "unsent")
+                rt = self.runtime()
+                rt.execute("run", REQUEST)
+                self.assert_refused(rt)
+                rt.resolve_unknown("run", reviewer="reviewer-1", happened=happened, result=456)
+                self.assertEqual("idempotency_conflict", kinds(rt.execute("later", self.OTHER_PAYLOAD))[-1])
+                self.assertEqual(RunStatus.SUCCEEDED, rt.execute("same-operation", REQUEST).status)
+
+    def test_after_the_operation_failed_and_released_the_key(self):
+        self.service = TicketService("reject")
+        rt = self.runtime()
+        rt.execute("run", REQUEST)
+        self.assert_refused(rt)
+
+    def test_an_expired_lease_cannot_be_taken_over_by_another_operation(self):
+        clock = ManualClock()
+        store = InMemoryStore(lease_seconds=30, clock=clock)
+        claim(store, REQUEST, "crashed-run")
+        clock.now += 31
+        self.assert_refused(self.runtime(store=store))
+        same = claim(store, REQUEST, "recovery")
+        self.assertEqual((ClaimStatus.ACQUIRED, True), (same.status, same.reclaimed))
+
+    def test_an_approved_operation_does_not_receive_another_operations_result(self):
+        rt = self.runtime()
+        gated = ToolRequest("delete_ticket", {"id": 7}, REQUEST.idempotency_key, requires_review=True)
+        rt.execute("gated", gated)
+        rt.execute("run", REQUEST)  # uses the same key while the first is in review
+        state = rt.execute("gated", gated, approved=True)
+        self.assertEqual((RunStatus.FAILED, None, []), (state.status, state.result, self.deleted))
+
+    def test_equal_json_in_another_order_is_the_same_operation(self):
+        rt = self.runtime()
+        rt.execute("a", refund({"x": 1, "y": {"b": 2, "a": [3]}}))
+        repeat = rt.execute("b", refund({"y": {"a": (3,), "b": 2}, "x": 1}))
+        self.assertEqual((RunStatus.SUCCEEDED, 456, 1), (repeat.status, repeat.result, self.service.calls))
+
+    def test_true_and_one_are_different_operations(self):
+        # Python treats them as equal, but a service may not.
+        rt = self.runtime()
+        rt.execute("a", refund({"notify": True}))
+        self.assertEqual(["idempotency_conflict"], kinds(rt.execute("b", refund({"notify": 1}))))
 
 
 if __name__ == "__main__":

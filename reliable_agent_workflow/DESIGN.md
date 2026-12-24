@@ -13,7 +13,7 @@ A production workflow should be inspectable. Each run therefore has:
 - a run ID;
 - a status;
 - attempt count;
-- the request it started with;
+- an unchangeable copy of the request it started with;
 - a reason, when it is waiting for a person;
 - structured events;
 - optional result/error.
@@ -34,6 +34,10 @@ The in-memory store therefore provides an atomic lease operation with four outco
 - **unresolved**: an earlier attempt may have acted, so nobody may use the key until a person says what happened.
 
 Each lease expires and carries a monotonically increasing fencing token. If a worker crashes, a later worker can reclaim the expired lease with a newer token. The old worker cannot overwrite the recovered result if it eventually resumes: completion and release operations succeed only when their token still matches the latest lease. Workers renew their lease before each attempt, and stop if another worker has taken over. A call that outlasts the lease still needs its own heartbeat, which this example does not have.
+
+Each key is also bound to a SHA-256 fingerprint of its tool and canonical JSON payload. The store compares it in the same step as the claim, before returning a result, waiting, or taking over a lease. The binding outlives failures, so a key cannot quietly change meaning. The same canonical text is the run's copy of its request, which keeps the approved operation and the executed one identical.
+
+A lease that expires while its worker is still busy can be taken over. If nobody has taken it, the worker may still save its result or renew. Refusing would turn a known success into an unknown outcome, and block the key for no gain: the fencing token already stops a worker that has been replaced.
 
 Failures that did nothing release their lease. Successful executions atomically replace the lease with the stored result. A worker that loses ownership during a tool call keeps its result for the reviewer, but cannot save it or change a run that another worker has finished.
 

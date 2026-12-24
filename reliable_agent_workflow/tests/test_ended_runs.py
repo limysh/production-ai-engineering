@@ -3,7 +3,7 @@
 import threading
 import unittest
 
-from ticket_service import REQUEST, ManualClock, TicketService, kinds, runtime
+from ticket_service import REQUEST, ManualClock, TicketService, claim, kinds, runtime
 
 from agent_runtime import (
     InMemoryStore,
@@ -161,9 +161,9 @@ class ReviewDecisions(unittest.TestCase):
     def test_an_approved_run_that_waited_does_not_ask_again(self):
         service = TicketService()
         rt = runtime(service.create)
-        claim = rt.store.claim_idempotency_key(GATED.idempotency_key, "other-run")
+        other = claim(rt.store, GATED, "other-run")
         self.assertEqual(RunStatus.WAITING, rt.execute("run", GATED, approved=True).status)
-        rt.store.release_idempotency_key(GATED.idempotency_key, claim.lease_token)
+        rt.store.release_idempotency_key(GATED.idempotency_key, other.lease_token)
         self.assertEqual(RunStatus.SUCCEEDED, rt.execute("run", GATED).status)
 
 

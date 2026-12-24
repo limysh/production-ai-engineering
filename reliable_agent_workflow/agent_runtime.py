@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+import hashlib
 import json
 import logging
 from threading import RLock
@@ -31,6 +32,7 @@ class ClaimStatus(str, Enum):
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     UNRESOLVED = "unresolved"
+    CONFLICT = "conflict"
 
 
 class ReviewReason(str, Enum):
@@ -129,6 +131,12 @@ class Operation:
     @property
     def payload(self) -> Dict[str, Any]:
         return json.loads(self.payload_json)
+
+    @property
+    def fingerprint(self) -> str:
+        """Identifies the tool and payload without keeping the payload itself."""
+        identity = json.dumps([self.tool_name, self.payload_json])
+        return hashlib.sha256(identity.encode()).hexdigest()
 
 
 def _plain_json(value: Any) -> Any:
@@ -248,6 +256,8 @@ class InMemoryStore:
         self._leases_by_idempotency_key: Dict[str, IdempotencyLease] = {}
         # Keys whose action may have happened, with the run that must be resolved.
         self._unresolved_keys: Dict[str, str] = {}
+        # Kept after a key is released, so a key never changes meaning.
+        self._fingerprints_by_idempotency_key: Dict[str, str] = {}
         self._next_lease_token = 0
         self._lock = RLock()
 
@@ -261,9 +271,22 @@ class InMemoryStore:
                 self.runs[run_id] = RunState(run_id=run_id)
             return self.runs[run_id]
 
-    def claim_idempotency_key(self, key: str, owner_id: str) -> IdempotencyClaim:
-        """Atomically acquire, recover, or inspect a side-effect lease."""
+    def claim_idempotency_key(
+        self,
+        key: str,
+        owner_id: str,
+        fingerprint: str,
+    ) -> IdempotencyClaim:
+        """Atomically acquire, recover, or inspect a side-effect lease.
+
+        The first claim binds the key to an operation. Any other operation is
+        refused before it can see a result, wait, or take over a lease.
+        """
         with self._lock:
+            bound = self._fingerprints_by_idempotency_key.setdefault(key, fingerprint)
+            if bound != fingerprint:
+                return IdempotencyClaim(ClaimStatus.CONFLICT)
+
             if key in self.results_by_idempotency_key:
                 return IdempotencyClaim(
                     ClaimStatus.COMPLETED,
@@ -493,7 +516,15 @@ class AgentRuntime:
             state.fail(f"Unknown tool: {operation.tool_name}", "configuration_error")
             return None
 
-        claim = self.store.claim_idempotency_key(operation.idempotency_key, state.run_id)
+        claim = self.store.claim_idempotency_key(
+            operation.idempotency_key, state.run_id, operation.fingerprint
+        )
+        if claim.status == ClaimStatus.CONFLICT:
+            state.fail(
+                "Idempotency key already belongs to a different tool or payload",
+                "idempotency_conflict",
+            )
+            return None
         if claim.status == ClaimStatus.COMPLETED:
             state.succeed(
                 claim.result,

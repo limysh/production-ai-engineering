@@ -2,7 +2,7 @@
 
 import unittest
 
-from ticket_service import REQUEST, ManualClock, TicketService, kinds, runtime
+from ticket_service import REQUEST, ManualClock, TicketService, claim, kinds, runtime
 
 from agent_runtime import (
     AgentRuntime,
@@ -122,7 +122,7 @@ class Leases(unittest.TestCase):
     def test_a_reclaimed_key_is_treated_as_unknown(self):
         # Before this change, the second worker called the tool again: two tickets.
         service = TicketService()
-        self.store.claim_idempotency_key(REQUEST.idempotency_key, "crashed-run")
+        claim(self.store, REQUEST, "crashed-run")
         service.create({})  # the crashed worker had already acted
         self.clock.now += 31
 
@@ -137,7 +137,7 @@ class Leases(unittest.TestCase):
 
         def slow_wait(_):
             self.clock.now += 31
-            self.store.claim_idempotency_key(REQUEST.idempotency_key, "new-owner")
+            claim(self.store, REQUEST, "new-owner")
 
         rt = AgentRuntime({"create_ticket": service.create}, store=self.store, sleeper=slow_wait)
         state = rt.execute("run", REQUEST)
