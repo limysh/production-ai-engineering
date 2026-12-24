@@ -7,6 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from agent_runtime import (
     AgentRuntime,
+    Lookup,
     PermanentToolError,
     ToolRequest,
     TransientToolError,
@@ -35,13 +36,17 @@ class TicketService:
     stop: creates a ticket, then the worker is interrupted
     """
 
-    def __init__(self, *behaviours):
+    def __init__(self, *behaviours, remembers_keys=False):
         self.behaviours = list(behaviours)
+        self.remembers_keys = remembers_keys
         self.calls = 0
         self.tickets = []
+        self.keys_received = []
+        self.tickets_by_key = {}
 
-    def create(self, payload):
+    def create(self, payload, idempotency_key=None):
         self.calls += 1
+        self.keys_received.append(idempotency_key)
         behaviour = self.behaviours.pop(0) if self.behaviours else "ok"
         if behaviour == "down":
             raise TransientToolError("connection refused")
@@ -49,14 +54,23 @@ class TicketService:
             raise PermanentToolError("unknown customer")
         if behaviour == "unsent":
             raise UnknownOutcomeError("timed out waiting for a reply")
-        self.tickets.append(456 + len(self.tickets))
+        if self.remembers_keys and idempotency_key in self.tickets_by_key:
+            ticket = self.tickets_by_key[idempotency_key]
+        else:
+            ticket = 456 + len(self.tickets)
+            self.tickets.append(ticket)
+            self.tickets_by_key[idempotency_key] = ticket
         if behaviour == "lost":
             raise UnknownOutcomeError("timed out waiting for a reply")
         if behaviour == "garbled":
             raise ValueError("could not read the reply")
         if behaviour == "stop":
             raise KeyboardInterrupt
-        return self.tickets[-1]
+        return ticket
+
+    def find(self, key, payload):
+        """For services without key support, which can still list what they created."""
+        return Lookup(True, self.tickets[0]) if self.tickets else Lookup(False)
 
 
 def runtime(tool, **options):

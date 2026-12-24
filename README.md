@@ -12,7 +12,7 @@ A compact Python runtime that explores production concerns around tool-using age
 - explicit run state rather than a hidden agent loop
 - retries for transient failures
 - expiring idempotency leases and fencing tokens for concurrent agent workers
-- permanent vs transient error classification
+- failures classified by whether the action happened, so a lost reply is not blindly retried
 - human-review fallback for risky or repeatedly failing actions
 - structured event history for debugging and observability
 - unit tests for concurrency and failure paths, not only the happy path

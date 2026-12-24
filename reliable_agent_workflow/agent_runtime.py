@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 import logging
 from threading import RLock
-from typing import Any, Callable, ContextManager, Dict, List, Mapping, Optional
+from typing import Any, Callable, ContextManager, Dict, List, Mapping, Optional, Union
 import time
 
 logger = logging.getLogger(__name__)
@@ -59,6 +59,34 @@ class PermanentToolError(RuntimeError):
 
 class InvalidTransition(RuntimeError):
     """The run is not in a state that allows this decision."""
+
+
+@dataclass(frozen=True)
+class Lookup:
+    """A service's answer about an earlier action."""
+
+    found: bool
+    result: Any = None
+
+
+@dataclass(frozen=True)
+class Tool:
+    """A tool, plus what its service can do about repeats.
+
+    Set accepts_idempotency_key only if the service itself returns the first
+    result when it sees the same key again. The tool is then called with
+    idempotency_key=... and must pass it on.
+
+    find_result(key, payload) asks the service whether the action happened.
+    Lookup(found=False) allows another attempt, so return it only when the
+    action cannot still be on its way. Return None if the service cannot say.
+
+    A plain function is treated as a tool whose service offers neither.
+    """
+
+    run: Callable[..., Any]
+    accepts_idempotency_key: bool = False
+    find_result: Optional[Callable[[str, Mapping[str, Any]], Optional[Lookup]]] = None
 
 
 @dataclass(frozen=True)
@@ -295,7 +323,7 @@ class InMemoryStore:
 class AgentRuntime:
     def __init__(
         self,
-        tools: Mapping[str, Callable[[Mapping[str, Any]], Any]],
+        tools: Mapping[str, Union[Tool, Callable[[Mapping[str, Any]], Any]]],
         *,
         store: Optional[InMemoryStore] = None,
         max_attempts: int = 3,
@@ -305,7 +333,10 @@ class AgentRuntime:
         if max_attempts < 1:
             raise ValueError("max_attempts must be >= 1")
 
-        self.tools = dict(tools)
+        self.tools = {
+            name: tool if isinstance(tool, Tool) else Tool(tool)
+            for name, tool in tools.items()
+        }
         self.store = store or InMemoryStore()
         self.max_attempts = max_attempts
         self.backoff_seconds = backoff_seconds
@@ -453,6 +484,7 @@ class AgentRuntime:
         key = request.idempotency_key
         lease_token = claim.lease_token
         tool = self.tools[request.tool_name]
+        arguments = {"idempotency_key": key} if tool.accepts_idempotency_key else {}
         last_error = state.error
         # True while the action may have happened without a recorded result. The
         # previous owner of a reclaimed lease may have acted before it stopped.
@@ -477,6 +509,13 @@ class AgentRuntime:
         def release() -> bool:
             return self.store.release_idempotency_key(key, lease_token)
 
+        def save(result: Any, kind: str) -> RunState:
+            return settle(
+                lambda: self.store.complete_idempotency_key(key, lease_token, result),
+                lambda: state.succeed(result, kind, request.tool_name),
+                result,
+            )
+
         def block(detail: str) -> RunState:
             return settle(
                 lambda: self.store.block_idempotency_key(key, lease_token, state.run_id),
@@ -490,10 +529,18 @@ class AgentRuntime:
 
         try:
             while True:
-                if uncertain:
-                    return block("The action may have happened, so it was not repeated")
+                out_of_attempts = state.attempts >= state.attempt_limit
+                # A service that recognises the key makes a repeat safe. Otherwise, check first.
+                if uncertain and (out_of_attempts or not tool.accepts_idempotency_key):
+                    lookup = self._look_up(tool, state)
+                    if lookup is None:
+                        return block("The action may have happened, so it was not repeated")
+                    if lookup.found:
+                        return save(lookup.result, "outcome_found")
+                    state.record("outcome_not_found", "The service has no record of the action")
+                    uncertain = False
 
-                if state.attempts >= state.attempt_limit:
+                if out_of_attempts:
                     return settle(
                         release,
                         lambda: state.ask_reviewer(
@@ -511,19 +558,23 @@ class AgentRuntime:
                     state.attempts += 1
                     state.record("tool_attempt", request.tool_name)
 
+                earlier_attempt_uncertain = uncertain
                 uncertain = True  # until the tool says otherwise
                 try:
-                    result = tool(request.payload)
+                    result = tool.run(request.payload, **arguments)
                 except TransientToolError as exc:
-                    uncertain = False
+                    uncertain = earlier_attempt_uncertain
                     last_error = str(exc)
                     state.record("transient_error", last_error)
                 except UnknownOutcomeError as exc:
                     last_error = str(exc)
                     state.record("reply_lost", last_error)
                 except PermanentToolError as exc:
-                    error = str(exc)
-                    return settle(release, lambda: state.fail(error, "permanent_error"))
+                    last_error = str(exc)
+                    if earlier_attempt_uncertain:
+                        state.record("permanent_error", last_error)
+                        return block("This attempt was rejected, but an earlier one may have acted")
+                    return settle(release, lambda: state.fail(last_error, "permanent_error"))
                 except Exception as exc:  # a bug here may come after the action
                     last_error = f"{type(exc).__name__}: {exc}"
                     state.record("unexpected_error", last_error)
@@ -534,13 +585,9 @@ class AgentRuntime:
                     )
                     return block("The tool failed without saying whether it acted")
                 else:
-                    return settle(
-                        lambda: self.store.complete_idempotency_key(key, lease_token, result),
-                        lambda: state.succeed(result, "tool_succeeded", request.tool_name),
-                        result,
-                    )
+                    return save(result, "tool_succeeded")
 
-                if not uncertain and state.attempts < state.attempt_limit:
+                if state.attempts < state.attempt_limit:
                     self.sleeper(self.backoff_seconds(state.attempts))
         finally:
             # Only reached unsettled when the worker itself was interrupted.
@@ -548,6 +595,17 @@ class AgentRuntime:
                 block("The worker stopped before the outcome was known")
             elif not settled:
                 settle(release, lambda: state.pause("The worker stopped between attempts"))
+
+    def _look_up(self, tool: Tool, state: RunState) -> Optional[Lookup]:
+        """Ask the service what happened. A failed check is not evidence either way."""
+        if tool.find_result is None:
+            return None
+        try:
+            return tool.find_result(state.request.idempotency_key, state.request.payload)
+        except Exception as exc:
+            state.record("lookup_failed", f"{type(exc).__name__}: {exc}")
+            logger.exception("Could not check the outcome of run %s", state.run_id)
+            return None
 
     def _lose_lease(self, state: RunState, lease_token: int, result: Any) -> None:
         """Another worker took the key. Keep what this one learned, but do not save it."""
