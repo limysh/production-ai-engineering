@@ -1,7 +1,7 @@
 """Compare vector, BM25 and hybrid retrieval on the labelled evaluation dataset.
 
     python semantic_search/strategy_evaluation.py           print a summary
-    python semantic_search/strategy_evaluation.py --write   save every result
+    python semantic_search/strategy_evaluation.py --write   save the results file
     python semantic_search/strategy_evaluation.py --check   fail if results changed
 
 Uses saved embeddings, so it needs no model, key or network. EVALUATION.md
@@ -153,6 +153,10 @@ def evaluate_case(
     ranking = corpus.rank(method, case["query_text"], vector, filters)
     ranked_ids = [item for item, _ in ranking]
     rank = first_relevant_rank(ranked_ids, relevant)
+    # Two different facts. The filter can leave K documents or fewer, one of them
+    # right. Only vector and hybrid search must then return it, because they rank
+    # every candidate. BM25 returns nothing for a document that shares no word.
+    answer_in_small_pool = len(candidates) <= k and bool(relevant & candidates)
     result: dict[str, Any] = {
         "case_id": case["case_id"],
         "outcome": diagnose(relevant, candidates, rank, len(ranking), k),
@@ -171,8 +175,8 @@ def evaluate_case(
             distractor_ahead=distractor_rank is not None
             and (rank is None or distractor_rank < rank),
             answer_tied=answer_is_tied(ranking, relevant),
-            # With this few candidates, any order puts the answer in the top K.
-            guaranteed_by_filter=len(candidates) <= k and bool(relevant & candidates),
+            answer_in_small_pool=answer_in_small_pool,
+            top_k_guaranteed=answer_in_small_pool and method != "bm25",
         )
     return result
 
@@ -208,7 +212,8 @@ def summarize(
         "distractor_cases": len(with_distractors),
         "distractor_ahead": sum(result["distractor_ahead"] for result in with_distractors),
         "answer_tied": sum(result["answer_tied"] for result in results),
-        "guaranteed_by_filter": sum(result["guaranteed_by_filter"] for result in results),
+        "answer_in_small_pool": sum(result["answer_in_small_pool"] for result in results),
+        "top_k_guaranteed": sum(result["top_k_guaranteed"] for result in results),
     }
 
 
@@ -325,7 +330,7 @@ def case_groups(
         "all_answerable": answerable,
         "filter_keeps_answer": lambda case: case["filter_effect"] == "keeps_answer",
         "filter_removes_answer": lambda case: case["filter_effect"] == "removes_answer",
-        # When the filter leaves K documents or fewer, top-K results say nothing
+        # When the filter leaves K documents or fewer, top-K results say little
         # about ranking. Unfiltered runs use the same split, for a fair comparison.
         "filter_leaves_more_than_k": lambda case: answerable(case)
         and case["case_id"] not in small_pool_ids,

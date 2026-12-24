@@ -11,6 +11,7 @@ from hybrid import HybridSearchIndex
 from strategy_evaluation import (
     DATASET_PATH,
     METHODS,
+    RESULTS_PATH,
     Corpus,
     answer_is_tied,
     choose_cutoff,
@@ -83,7 +84,8 @@ class MetricTests(unittest.TestCase):
                 **outcome(rank, recall),
                 "distractor_ahead": False,
                 "answer_tied": False,
-                "guaranteed_by_filter": False,
+                "answer_in_small_pool": False,
+                "top_k_guaranteed": False,
             }
             for rank, recall in ((1, None), (3, None), (4, None), (None, 0.0))
         ]
@@ -109,7 +111,7 @@ class MetricTests(unittest.TestCase):
         cases = [question(str(n), "q", ["a"]) for n in range(10)]
         result = {
             **outcome(3), "distractor_ahead": False, "answer_tied": False,
-            "guaranteed_by_filter": False,
+            "answer_in_small_pool": False, "top_k_guaranteed": False,
         }
         # Ten additions of 1/3 drift with plain addition.
         self.assertEqual(1 / 3, summarize(cases, [result] * 10, 3)["mrr_at_k"])
@@ -186,12 +188,30 @@ class DiagnosisTests(unittest.TestCase):
         self.assertEqual("unanswerable_returned_results", found["hybrid"])
         self.assertEqual("unanswerable_returned_nothing", found["bm25"])
 
-    def test_small_candidate_set_is_flagged_as_guaranteed(self):
+    def test_small_pool_guarantees_a_result_only_when_every_candidate_is_ranked(self):
+        # The right document is one of three candidates but shares no word.
         corpus = Corpus(DOCUMENTS, DOCUMENT_VECTORS)
-        case = question("1", "skis", ["ski"])
-        result = evaluate_case(corpus, case, [1.0, 0.0, 0.0], "vector", True, 3)
-        self.assertEqual((3, True), (result["candidates"], result["guaranteed_by_filter"]))
+        case = question("1", "snowboard", ["ski"])
+        for method, outcome_name, guaranteed in (
+            ("vector", "answer_in_top_k", True),
+            ("hybrid", "answer_in_top_k", True),
+            ("bm25", "answer_not_matched", False),
+        ):
+            with self.subTest(method):
+                result = evaluate_case(corpus, case, [1.0, 0.0, 0.0], method, True, 3)
+                self.assertEqual(3, result["candidates"])
+                self.assertTrue(result["answer_in_small_pool"])
+                self.assertEqual(guaranteed, result["top_k_guaranteed"])
+                self.assertEqual(outcome_name, result["outcome"])
 
+    def test_large_pool_or_missing_answer_is_never_a_small_pool_answer(self):
+        corpus = Corpus(DOCUMENTS, DOCUMENT_VECTORS)
+        removed = question("1", "dogs", ["old"])
+        for filtered, candidates in ((False, 4), (True, 3)):
+            result = evaluate_case(corpus, removed, [1.0, 0.0, 0.0], "vector", filtered, 3)
+            self.assertEqual(candidates, result["candidates"])
+            self.assertFalse(result["answer_in_small_pool"])
+            self.assertFalse(result["top_k_guaranteed"])
 
     def test_small_filtered_pools_are_summarized_separately(self):
         dataset = {
@@ -323,6 +343,21 @@ class AbstentionTests(unittest.TestCase):
 
         self.assertEqual([a["cutoff"] for a in both], [a["cutoff"] for a in one])
         self.assertEqual([1] * 4, [item["unanswerable"]["cases"] for item in both])
+
+
+class RecordedResultTests(unittest.TestCase):
+    def test_recorded_guarantees_match_what_each_method_returned(self):
+        recorded = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
+        for name, run in recorded["configurations"].items():
+            for case in run["cases"]:
+                if case.get("top_k_guaranteed"):
+                    with self.subTest(f"{name} {case['case_id']}"):
+                        self.assertLessEqual(case["first_relevant_rank"], 3)
+        bm25 = recorded["configurations"]["bm25_filtered"]["cases"]
+        m3 = next(case for case in bm25 if case["case_id"] == "M3")
+        self.assertEqual(("answer_not_matched", []), (m3["outcome"], m3["top"]))
+        self.assertTrue(m3["answer_in_small_pool"])
+        self.assertFalse(m3["top_k_guaranteed"])
 
 
 class DatasetTests(unittest.TestCase):

@@ -1,6 +1,6 @@
 # Retrieval evaluation results
 
-Real embeddings of fictional documents: 42 policies, 40 questions, one small open model. **Not a production benchmark.** The method is in [`EVALUATION.md`](EVALUATION.md), committed before any search was run. Every ranking is in [`evaluation_results.json`](evaluation_results.json).
+Real embeddings of fictional documents: 42 policies, 40 questions, one small open model. **Not a production benchmark.** The method is in [`EVALUATION.md`](EVALUATION.md), committed before any search was run. [`evaluation_results.json`](evaluation_results.json) records, for each question and method, the top three results, the position of the first right document, and diagnostics. It doesn't list the full ranking of all 42 documents.
 
 **In short:** on these questions, vector search placed a right document first more often than hybrid search did. Hybrid did better than BM25. Most of the gain from filters came from cases where the filter left only two documents to choose from, and filters hid the right answer twice.
 
@@ -105,7 +105,7 @@ That makes the result partly an effect of the collection's size. Systems with la
 
 ## Filters
 
-The filters leave either 38 documents or only 2. With three or fewer, any order puts a remaining answer in the top three, so the two groups are reported apart. Rows without a filter use the same questions, but search all 42 documents.
+The filters leave either 38 documents or only 2. With three or fewer, there is little left to rank, so the two groups are reported apart. Rows without a filter use the same questions, but search all 42 documents.
 
 | Method | 30 questions, 38 documents left: first / top three | 5 questions, 2 documents left: first / top three |
 | --- | --- | --- |
@@ -118,9 +118,9 @@ The filters leave either 38 documents or only 2. With three or fewer, any order 
 
 **Small pools: M1, M2, M3, M4 and M5.** Every one has two documents left.
 
-- In M1, M2, M3 and M5 a top-three result was guaranteed. First place wasn't, except in M5, where both remaining documents are right. All three gains for vector search here (M1, M3 and M5) come from narrowing the choice, not from better ranking.
+- In M1, M2, M3 and M5 the answer is one of the two. Vector and hybrid search rank every document left, so a top-three result was guaranteed. First place wasn't, except in M5, where both documents are right. All three gains for vector search here (M1, M3 and M5) come from narrowing the choice, not from better ranking.
 - In M4 the filter removed the only right answer.
-- For M3, BM25 still found nothing, because the right policy shares no word with the question.
+- **BM25 has no such guarantee.** It returns only documents that share a word with the question. In M3 the right policy was one of two left, and BM25 returned nothing. The results file records the two facts separately, as `answer_in_small_pool` and `top_k_guaranteed`.
 
 **Larger pools: the other 30 questions.** Here the only filter is "current policies only", which removes four archived documents.
 
@@ -194,18 +194,28 @@ It rescued P2, P3 and O1 for hybrid search, and hurt A2, S3 and O2. This doesn't
 
 ## Checks on the results
 
-- A separate implementation, sharing no code with this repository, reproduced all 240 rankings and the overall metrics.
+- A separate implementation, sharing no code with this repository, reproduced all 240 recorded results (the top three and the position of the first right document) and the overall metrics.
 - Rankings were the same across Python hash seeds, which change the order BM25 adds up its terms.
 - CI recalculates everything on Python 3.12 and requires the saved file to be byte-identical. An early version would have failed that: Python 3.12 adds decimals differently, which changed the last digits of some averages, but no ranking or count.
 - Generating the embeddings twice on the same machine gave identical files. Another machine may differ slightly, so the saved file is the reference.
 - No question, label, setting or ranking changed after the first run.
+
+## Erratum and labelling judgments
+
+The dataset is frozen, so these are recorded here instead of being edited in place. No question, label or result is affected.
+
+- **Erratum, P1.** Its `failure_mode` says "No shared words. Keyword search has nothing to match." That's wrong. The question and BAG-20 share "the" and "up", and BM25 ranks BAG-20 eighth. They share no words that carry the meaning.
+- **R2 is a judgment.** "Who pays for a room if the airline strands me until tomorrow?" is labelled IRR-2, which assumes the airline caused an overnight cancellation. If weather caused it, IRR-3 would apply and the answer would be the opposite.
+- **A5 is a judgment.** "When do I need to be there?" is labelled with the two bag-drop deadlines, which assumes "there" is the airport and the traveler is checking a bag. Someone with only a cabin bag might reasonably expect a different answer.
+
+Other readings of R2 and A5 are reasonable. The labels say what this experiment counted, not the only right interpretation.
 
 ## Added after the results were seen
 
 Nothing here is part of the frozen experiment, and none of it changed a ranking or a headline figure.
 
 - **Exploratory: RRF constant of 10.** While testing that `--check` notices a changed setting, hybrid search was run once with 10 instead of 60. Unfiltered top-three results went from 28 to 29. The setting was not adopted, and the run isn't in the results file. Choosing a constant this way would mean tuning on the evaluation questions. It would need new ones.
-- **Reporting: small filter pools.** The protocol said these cases would be flagged. Reporting them as a separate group was added during review, using the same rankings.
+- **Reporting: small filter pools.** The protocol said these cases would be flagged. Reporting them as a separate group was added during review, using the same rankings. A later review found that one flag, `guaranteed_by_filter`, was wrong for BM25. It was replaced by the two fields described under Filters.
 
 ## Limits
 
