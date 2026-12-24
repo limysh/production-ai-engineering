@@ -95,6 +95,25 @@ class MetricTests(unittest.TestCase):
         self.assertAlmostEqual((1 + 1 / 3) / 4, metrics["mrr_at_k"])
         self.assertEqual((1, 0.0), (metrics["multi_document_cases"], metrics["recall_at_k"]))
 
+    def test_partial_evidence_counts_as_a_hit_but_not_as_complete(self):
+        corpus = Corpus(DOCUMENTS, DOCUMENT_VECTORS)
+        case = question("1", "crate", ["dog", "ski"], rule="all", filters={})
+        partial = evaluate_case(corpus, case, [1.0, 0.1, 0.0], "vector", False, 3)
+        metrics = summarize([case], [partial], 3)
+
+        self.assertEqual(1, metrics["hits_at_k"])
+        self.assertEqual(0.5, metrics["recall_at_k"])
+        self.assertEqual(0, metrics["complete_answers_at_k"])
+
+    def test_averages_have_the_same_digits_on_every_python_version(self):
+        cases = [question(str(n), "q", ["a"]) for n in range(10)]
+        result = {
+            **outcome(3), "distractor_ahead": False, "answer_tied": False,
+            "guaranteed_by_filter": False,
+        }
+        # Ten additions of 1/3 drift with plain addition.
+        self.assertEqual(1 / 3, summarize(cases, [result] * 10, 3)["mrr_at_k"])
+
     def test_summary_rejects_unanswerable_questions(self):
         with self.assertRaisesRegex(ValueError, "no ranking metrics"):
             summarize([question("n", "q", [], rule="none")], [{}], 3)
@@ -172,6 +191,26 @@ class DiagnosisTests(unittest.TestCase):
         case = question("1", "skis", ["ski"])
         result = evaluate_case(corpus, case, [1.0, 0.0, 0.0], "vector", True, 3)
         self.assertEqual((3, True), (result["candidates"], result["guaranteed_by_filter"]))
+
+
+    def test_small_filtered_pools_are_summarized_separately(self):
+        dataset = {
+            "k": 3,
+            "documents": [*DOCUMENTS, document("cat", "Cats need a carrier")],
+            "calibration_cases": [question("c", "dogs", ["dog"])],
+            "cases": [
+                question("wide", "skis", ["ski"]),
+                question("narrow", "dogs", ["old"], filters={"status": "archived"}),
+            ],
+        }
+        vectors = {
+            "documents": {**DOCUMENT_VECTORS, "cat": [0.0, 1.0, 0.0]},
+            "queries": {name: [1.0, 0.0, 0.0] for name in ("c", "wide", "narrow")},
+        }
+
+        for run in run_experiment(dataset, vectors)["configurations"].values():
+            self.assertEqual(1, run["metrics"]["filter_leaves_more_than_k"]["cases"])
+            self.assertEqual(1, run["metrics"]["filter_leaves_k_or_fewer"]["cases"])
 
 
 class TieTests(unittest.TestCase):

@@ -14,7 +14,7 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
-from math import isclose
+from math import fsum, isclose
 from pathlib import Path
 import re
 from typing import Any, Callable, Sequence
@@ -194,15 +194,16 @@ def summarize(
         if case["distractor_document_ids"]
     ]
     total = len(cases)
+    # fsum gives the same digits on every Python version. sum() changed in 3.12.
     return {
         "cases": total,
         "hits_at_1": sum(rank == 1 for rank in ranks),
         "hits_at_k": sum(rank is not None and rank <= k for rank in ranks),
         "hit_rate_at_1": sum(rank == 1 for rank in ranks) / total,
         "hit_rate_at_k": sum(rank is not None and rank <= k for rank in ranks) / total,
-        "mrr_at_k": sum(1 / rank for rank in ranks if rank is not None and rank <= k) / total,
+        "mrr_at_k": fsum(1 / rank for rank in ranks if rank is not None and rank <= k) / total,
         "multi_document_cases": len(recalls),
-        "recall_at_k": sum(recalls) / len(recalls) if recalls else None,
+        "recall_at_k": fsum(recalls) / len(recalls) if recalls else None,
         "complete_answers_at_k": sum(recall == 1 for recall in recalls),
         "distractor_cases": len(with_distractors),
         "distractor_ahead": sum(result["distractor_ahead"] for result in with_distractors),
@@ -314,7 +315,9 @@ def evaluate_abstention(
 # --- The whole experiment ---
 
 
-def case_groups(cases: list[dict[str, Any]]) -> dict[str, Callable[[dict[str, Any]], bool]]:
+def case_groups(
+    cases: list[dict[str, Any]], small_pool_ids: set[str]
+) -> dict[str, Callable[[dict[str, Any]], bool]]:
     def answerable(case: dict[str, Any]) -> bool:
         return case["answer_rule"] != "none"
 
@@ -322,6 +325,12 @@ def case_groups(cases: list[dict[str, Any]]) -> dict[str, Callable[[dict[str, An
         "all_answerable": answerable,
         "filter_keeps_answer": lambda case: case["filter_effect"] == "keeps_answer",
         "filter_removes_answer": lambda case: case["filter_effect"] == "removes_answer",
+        # When the filter leaves K documents or fewer, top-K results say nothing
+        # about ranking. Unfiltered runs use the same split, for a fair comparison.
+        "filter_leaves_more_than_k": lambda case: answerable(case)
+        and case["case_id"] not in small_pool_ids,
+        "filter_leaves_k_or_fewer": lambda case: answerable(case)
+        and case["case_id"] in small_pool_ids,
     }
     for category in dict.fromkeys(case["category"] for case in cases if answerable(case)):
         groups[f"category:{category}"] = lambda case, name=category: case["category"] == name
@@ -335,6 +344,11 @@ def run_configurations(
     methods: Sequence[str] = METHODS,
 ) -> dict[str, Any]:
     cases, k = dataset["cases"], dataset["k"]
+    small_pool_ids = {
+        case["case_id"]
+        for case in cases
+        if len(corpus.candidate_ids(case["metadata_filter"])) <= k
+    }
     configurations = {}
     for method in methods:
         for filtered in (False, True):
@@ -343,7 +357,7 @@ def run_configurations(
                 for case in cases
             ]
             metrics = {}
-            for name, belongs in case_groups(cases).items():
+            for name, belongs in case_groups(cases, small_pool_ids).items():
                 chosen = [(c, r) for c, r in zip(cases, results, strict=True) if belongs(c)]
                 if chosen:
                     metrics[name] = summarize([c for c, _ in chosen], [r for _, r in chosen], k)
@@ -470,13 +484,21 @@ def format_results(value: Any, indent: str = "") -> str:
 
 
 def print_summary(results: dict[str, Any]) -> None:
-    print(f"{'configuration':<18}{'hit@1':>8}{'hit@3':>8}{'MRR@3':>8}{'recall@3':>10}")
+    print(f"{'configuration':<18}{'hit@1':>8}{'hit@3':>8}{'MRR@3':>8}")
     for name, run in results["configurations"].items():
         metrics = run["metrics"]["all_answerable"]
         total = metrics["cases"]
         print(
             f"{name:<18}{metrics['hits_at_1']:>5}/{total}{metrics['hits_at_k']:>5}/{total}"
-            f"{metrics['mrr_at_k']:>8.3f}{metrics['recall_at_k']:>10.3f}"
+            f"{metrics['mrr_at_k']:>8.3f}"
+        )
+    print("\nQuestions that need several documents:")
+    print(f"{'configuration':<18}{'recall@3':>9}{'all found':>11}")
+    for name, run in results["configurations"].items():
+        metrics = run["metrics"]["all_answerable"]
+        print(
+            f"{name:<18}{metrics['recall_at_k']:>9.3f}"
+            f"{metrics['complete_answers_at_k']:>9}/{metrics['multi_document_cases']}"
         )
     print("\nReturning nothing, with a cut-off chosen on separate calibration questions:")
     for item in results["abstention"]:

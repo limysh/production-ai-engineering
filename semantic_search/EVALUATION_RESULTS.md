@@ -2,22 +2,41 @@
 
 Real embeddings of fictional documents: 42 policies, 40 questions, one small open model. **Not a production benchmark.** The method is in [`EVALUATION.md`](EVALUATION.md), committed before any search was run. Every ranking is in [`evaluation_results.json`](evaluation_results.json).
 
-**In short:** on this dataset, vector search beat hybrid search. Hybrid improved on BM25 every time it changed a result, but it made more vector results worse than better. Metadata filters helped most where the question depended on context, and hid the right answer twice.
+**In short:** on these questions, vector search placed a right document first more often than hybrid search did. Hybrid did better than BM25. Most of the gain from filters came from cases where the filter left only two documents to choose from, and filters hid the right answer twice.
+
+These counts describe 40 curated, synthetic questions. They aren't a random sample of real queries, so they don't estimate how often one method would beat another anywhere else.
 
 ## Ranking: 35 questions with an answer
 
-| Method | Hit Rate@1 | Hit Rate@3 | MRR@3 | Recall@3 (5 questions) | Distractor ahead |
-| --- | --- | --- | --- | --- | --- |
-| Vector | 25/35 (71%) | 32/35 (91%) | 0.800 | 0.50 | 7/27 |
-| Vector, filtered | 28/35 (80%) | 31/35 (89%) | 0.829 | 0.70 | 5/27 |
-| BM25 | 17/35 (49%) | 24/35 (69%) | 0.581 | 0.37 | 8/27 |
-| BM25, filtered | 19/35 (54%) | 23/35 (66%) | 0.595 | 0.47 | 5/27 |
-| Hybrid | 22/35 (63%) | 28/35 (80%) | 0.710 | 0.37 | 8/27 |
-| Hybrid, filtered | 25/35 (71%) | 28/35 (80%) | 0.757 | 0.63 | 5/27 |
+| Method | Hit Rate@1 | Hit Rate@3 | MRR@3 | Distractor ahead |
+| --- | --- | --- | --- | --- |
+| Vector | 25/35 | 32/35 | 0.800 | 7/27 |
+| Vector, filtered | 28/35 | 31/35 | 0.829 | 5/27 |
+| BM25 | 17/35 | 24/35 | 0.581 | 8/27 |
+| BM25, filtered | 19/35 | 23/35 | 0.595 | 5/27 |
+| Hybrid | 22/35 | 28/35 | 0.710 | 8/27 |
+| Hybrid, filtered | 25/35 | 28/35 | 0.757 | 5/27 |
 
-Recall@3 covers only the five questions that need several documents.
+Hit Rate and MRR count only the first right document. They say nothing about whether a question that needs several documents got all of them.
 
-### By category
+## Evidence coverage: 5 questions that need several documents
+
+**Recall@3** is the average share of the required documents found in the top three. **Complete** counts questions where every required document was there.
+
+| Method | Recall@3 | Complete |
+| --- | --- | --- |
+| Vector | 0.50 | 2/5 |
+| Vector, filtered | 0.70 | 3/5 |
+| BM25 | 0.37 | 1/5 |
+| BM25, filtered | 0.47 | 1/5 |
+| Hybrid | 0.37 | 1/5 |
+| Hybrid, filtered | 0.63 | 2/5 |
+
+- **A5** found nothing with any method. **M5** was complete only when its filter left exactly the two required documents.
+- **A1 and A4** are where Hit Rate misleads. Hybrid search put a right document first for both, but found only half of what A1 needed, and a third of what A4 needed without a filter. Vector search found everything for both.
+- **A2** went the other way: hybrid and BM25 found both documents, and vector search found one.
+
+## By category
 
 Each cell is **a right document in first place / in the top three**, out of 5 questions.
 
@@ -45,8 +64,6 @@ Each cell is **a right document in first place / in the top three**, out of 5 qu
 | Adding a filter to BM25 | 4: O5, M1, M5, R3 | 2: O4, M4 | 29 |
 | Adding a filter to hybrid | 7: A4, O1, O5, M1, M3, M5, R3 | 2: O4, M4 | 26 |
 
-Moving from vector to hybrid made nine questions worse and four better. With so few questions, a gap that size could be chance.
-
 Positions below are for the first relevant document, without filters.
 
 **Hybrid improved on vector search**
@@ -64,47 +81,98 @@ Positions below are for the first relevant document, without filters.
 
 ## Why hybrid lost here
 
-**RRF rewards appearing in both lists.** A document ranked first in only one list scores 1/61, or 0.0164. A document ranked last of 42 in both lists scores 2/102, or 0.0196. So with this constant and fewer than 62 documents, any document in both lists beats one that is first in only one.
+`hybrid.py` gives each document this score, where a missing BM25 match adds nothing:
 
-P5 shows it. "Can my ten year old go without a grown-up?" shares no word with the right policy, which vector search ranks first. BM25 matched 28 other policies on words such as "can" and "a", and all 28 moved ahead of it.
+```text
+score = 1 / (60 + vector rank) + 1 / (60 + BM25 rank)
+```
 
-**This is partly an effect of the small collection.** Larger systems usually combine only the best results from each list. This experiment doesn't show how hybrid search would do there.
+Take P5, "Can my ten year old go without a grown-up?" The right policy, KID-1, shares no word with it. BM25 matched 28 other policies on words such as "can" and "a".
+
+| Document | Vector rank | BM25 rank | Score | Final place |
+| --- | --- | --- | --- | --- |
+| KID-3 (babies) | 2 | 3 | 1/62 + 1/63 = 0.0320 | 1 |
+| BAG-16 (bag fees) | 36 | 27 | 1/96 + 1/87 = 0.0219 | 28 |
+| **KID-1 (the answer)** | **1** | none | 1/61 = 0.0164 | **29** |
+
+The bag-fee policy was 36th and 27th, and still beat the document vector search ranked first.
+
+This isn't special to P5. A document that is first in only one list scores 1/61. A document that is last in both lists of N documents scores 2/(60 + N), which is higher whenever N is below 62. **This collection has 42 documents, so any document in both lists always beats one found in only one.**
+
+That makes the result partly an effect of the collection's size. Systems with larger collections often combine only the top results of each list. This experiment doesn't show how hybrid search would do there.
 
 **Ties are settled by name.** RRF gave the right document and an archived one exactly the same score in O4, O5 and R3. Alphabetical order decided all three: one right, two wrong. Had every tie gone hybrid's way, it would have 24 first places, still behind vector search's 25.
 
 ## Filters
 
-- **Helped:** O1, M1, M3 and M5 improved for vector search. In M1, M3 and M5 the filter left only two documents, so a top-three result was guaranteed. That shows the value of knowing the context, not better ranking.
-- **Hurt:** O4 and M4 lost their only right answer, with every method. These are filter mistakes, not unanswerable questions.
-- For vector search, filtering raised first places from 25 to 28 and lowered top-three results from 32 to 31.
+The filters leave either 38 documents or only 2. With three or fewer, any order puts a remaining answer in the top three, so the two groups are reported apart. Rows without a filter use the same questions, but search all 42 documents.
+
+| Method | 30 questions, 38 documents left: first / top three | 5 questions, 2 documents left: first / top three |
+| --- | --- | --- |
+| Vector | 23 / 28 | 2 / 4 |
+| Vector, filtered | 24 / 27 | 4 / 4 |
+| BM25 | 15 / 21 | 2 / 3 |
+| BM25, filtered | 16 / 20 | 3 / 3 |
+| Hybrid | 20 / 24 | 2 / 4 |
+| Hybrid, filtered | 21 / 24 | 4 / 4 |
+
+**Small pools: M1, M2, M3, M4 and M5.** Every one has two documents left.
+
+- In M1, M2, M3 and M5 a top-three result was guaranteed. First place wasn't, except in M5, where both remaining documents are right. All three gains for vector search here (M1, M3 and M5) come from narrowing the choice, not from better ranking.
+- In M4 the filter removed the only right answer.
+- For M3, BM25 still found nothing, because the right policy shares no word with the question.
+
+**Larger pools: the other 30 questions.** Here the only filter is "current policies only", which removes four archived documents.
+
+- **Vector search gained one question: O1.** The archived rule that had been first was gone.
+- **BM25 gained O5 and R3. Hybrid gained A4, O1, O5 and R3.** Each time, removing archived documents let the right ones move up.
+- **O4 was lost by every method,** because its right answer is an archived policy.
+
+O4 and M4 are filter mistakes, not unanswerable questions, and are never counted as such.
 
 ## Returning nothing when there is no answer
 
 Without a cut-off, all three methods returned documents for all five unanswerable questions. BM25 can return nothing, but some common word always matched.
 
-With a cut-off chosen on the 10 calibration questions:
+The calibration questions and the rule for choosing a cut-off were committed in `c7759a2`, before any embeddings existed. The cut-off values were then calculated in the same run as the first results, from the calibration questions alone. Running that frozen code with no evaluation questions loaded gives the same values.
 
-| Score used | Applies to | Filter | Calibration | Correctly refused | Wrongly refused |
-| --- | --- | --- | --- | --- | --- |
-| Best cosine similarity | vector and hybrid | No | 10/10 | 4/5 | 8/35 |
-| Best cosine similarity | vector and hybrid | Yes | 10/10 | 4/5 | 8/33 |
-| Best BM25 score | BM25 | No | 9/10 | 3/5 | 9/35 |
-| Best BM25 score | BM25 | Yes | 9/10 | 3/5 | 11/33 |
+| Score used | Applies to | Filter | Cut-off | Calibration | Correct abstentions | False abstentions |
+| --- | --- | --- | --- | --- | --- | --- |
+| Best cosine similarity | vector and hybrid | No | 0.419 | 10/10 | 4/5 | 8/35 |
+| Best cosine similarity | vector and hybrid | Yes | 0.419 | 10/10 | 4/5 | 8/33 |
+| Best BM25 score | BM25 | No | 4.239 | 9/10 | 3/5 | 9/35 |
+| Best BM25 score | BM25 | Yes | 4.026 | 9/10 | 3/5 | 11/33 |
 
-**The cosine cut-off got all 10 calibration questions right, then refused 8 good questions.** Vector search had ranked the right policy first for five of them: P2, P4, P5, A3 and S3. It also let through N3, which asks about an error code that doesn't exist. One score isn't enough to decide whether an answer exists, and 10 questions are too few to set it.
+- **Correct abstention:** an unanswerable question was refused. **False abstention:** a question whose answer was searchable was refused.
+- Rows with a filter leave out O4 and M4, because the filter had removed their answers. Both cut-offs refused M4 and accepted O4.
 
-When a filter had removed the answer, the cosine and BM25 cut-offs both refused M4 and accepted O4. Those two are counted separately.
+Without a filter, using cosine similarity:
 
-## Separate experiment: ignoring common words
+| | Questions |
+| --- | --- |
+| Correct abstentions, 4 of 5 | N1, N2, N4, N5 |
+| Missed abstention, 1 of 5 | N3, an error code that doesn't exist |
+| False abstentions, 8 of 35 | P1, P2, P4, P5, A3, A5, S3, M5 |
 
-Removing 33 common words from what BM25 sees gave mixed results.
+**The cut-off got all 10 calibration questions right, and that didn't carry over.** Vector search had ranked a right policy first for five of the eight it wrongly refused: P2, P4, P5, A3 and S3. N3 scored higher than all eight, so no single cosine cut-off could refuse N3 and keep any of them.
 
-| Method | Hit Rate@1 | Hit Rate@3 | MRR@3 | Recall@3 (5 questions) | Distractor ahead |
-| --- | --- | --- | --- | --- | --- |
-| BM25 without common words | 17/35 (49%) | 23/35 (66%) | 0.571 | 0.17 | 7/27 |
-| BM25, filtered, without common words | 19/35 (54%) | 21/35 (60%) | 0.571 | 0.17 | 3/27 |
-| Hybrid without common words | 20/35 (57%) | 30/35 (86%) | 0.705 | 0.17 | 8/27 |
-| Hybrid, filtered, without common words | 24/35 (69%) | 29/35 (83%) | 0.752 | 0.43 | 5/27 |
+## Separate experiment, planned in advance: ignoring common words
+
+This was part of the committed protocol, but it isn't part of the main comparison. Removing 33 common words from what BM25 sees gave mixed results.
+
+| Method | Hit Rate@1 | Hit Rate@3 | MRR@3 | Distractor ahead |
+| --- | --- | --- | --- | --- |
+| BM25, without common words | 17/35 | 23/35 | 0.571 | 7/27 |
+| BM25, filtered, without common words | 19/35 | 21/35 | 0.571 | 3/27 |
+| Hybrid, without common words | 20/35 | 30/35 | 0.705 | 8/27 |
+| Hybrid, filtered, without common words | 24/35 | 29/35 | 0.752 | 5/27 |
+
+| Method | Recall@3 | Complete |
+| --- | --- | --- |
+| BM25, without common words | 0.17 | 0/5 |
+| BM25, filtered, without common words | 0.17 | 0/5 |
+| Hybrid, without common words | 0.17 | 0/5 |
+| Hybrid, filtered, without common words | 0.43 | 1/5 |
 
 It rescued P2, P3 and O1 for hybrid search, and hurt A2, S3 and O2. This doesn't support changing the default.
 
@@ -127,10 +195,20 @@ It rescued P2, P3 and O1 for hybrid search, and hurt A2, S3 and O2. This doesn't
 ## Checks on the results
 
 - A separate implementation, sharing no code with this repository, reproduced all 240 rankings and the overall metrics.
-- Results were identical across eight Python hash seeds, and with exact float summation in place of the built-in `sum`.
+- Rankings were the same across Python hash seeds, which change the order BM25 adds up its terms.
+- CI recalculates everything on Python 3.12 and requires the saved file to be byte-identical. An early version would have failed that: Python 3.12 adds decimals differently, which changed the last digits of some averages, but no ranking or count.
 - Generating the embeddings twice on the same machine gave identical files. Another machine may differ slightly, so the saved file is the reference.
-- No question, label or setting changed after the first run. While testing that `--check` notices a changed setting, RRF was run once with a constant of 10. Unfiltered hybrid top-three results went from 28 to 29. It was not adopted.
+- No question, label, setting or ranking changed after the first run.
+
+## Added after the results were seen
+
+Nothing here is part of the frozen experiment, and none of it changed a ranking or a headline figure.
+
+- **Exploratory: RRF constant of 10.** While testing that `--check` notices a changed setting, hybrid search was run once with 10 instead of 60. Unfiltered top-three results went from 28 to 29. The setting was not adopted, and the run isn't in the results file. Choosing a constant this way would mean tuning on the evaluation questions. It would need new ones.
+- **Reporting: small filter pools.** The protocol said these cases would be flagged. Reporting them as a separate group was added during review, using the same rankings.
 
 ## Limits
 
-See [the protocol](EVALUATION.md#limits). The main ones: 40 written questions, not real traffic; short documents; one embedding model; and a collection small enough to affect how RRF behaves. Differences of one or two questions mean very little.
+- The questions are synthetic, and written to test specific failures. They aren't a sample of production queries, and no result here should be read as a rate that applies elsewhere.
+- Documents are short, there is one small embedding model, and the collection is small enough to affect how RRF behaves.
+- The rest are in [the protocol](EVALUATION.md#limits).
