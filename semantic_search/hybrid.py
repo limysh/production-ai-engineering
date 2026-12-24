@@ -8,7 +8,7 @@ from math import log
 import re
 from typing import Any, Mapping
 
-from retrieval import InMemoryVectorIndex, Vector
+from retrieval import InMemoryVectorIndex, SearchResult, Vector
 
 
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
@@ -97,11 +97,7 @@ class HybridSearchIndex:
             raise ValueError("k must be >= 1")
 
         filters = dict(metadata_filter or {})
-        candidates = [
-            document
-            for document in self._documents
-            if all(document.metadata.get(key) == value for key, value in filters.items())
-        ]
+        candidates = self._matching_documents(filters)
         if not candidates:
             return []
 
@@ -115,18 +111,11 @@ class HybridSearchIndex:
             for rank, result in enumerate(vector_results, start=1)
         }
 
-        lexical_scores = self._bm25_scores(tokenize(query_text), candidates)
-        lexical_ranking = sorted(
-            (
-                (document_id, score)
-                for document_id, score in lexical_scores.items()
-                if score > 0.0
-            ),
-            key=lambda item: (-item[1], item[0]),
-        )
         lexical_rank_by_id = {
             document_id: rank
-            for rank, (document_id, _) in enumerate(lexical_ranking, start=1)
+            for rank, (document_id, _) in enumerate(
+                self._lexical_ranking(query_text, candidates), start=1
+            )
         }
 
         fused_results = []
@@ -152,6 +141,52 @@ class HybridSearchIndex:
             fused_results,
             key=lambda result: (-result.score, result.document_id),
         )[:k]
+
+    def search_lexical(
+        self,
+        query_text: str,
+        *,
+        k: int = 3,
+        metadata_filter: Mapping[str, Any] | None = None,
+    ) -> list[SearchResult]:
+        """Rank by BM25 alone. Documents that share no term are not returned."""
+        if not query_text.strip():
+            raise ValueError("query_text must not be empty")
+        if k < 1:
+            raise ValueError("k must be >= 1")
+
+        candidates = self._matching_documents(dict(metadata_filter or {}))
+        by_id = {document.document_id: document for document in candidates}
+        return [
+            SearchResult(
+                document_id=document_id,
+                text=by_id[document_id].text,
+                score=score,
+                metadata=by_id[document_id].metadata,
+            )
+            for document_id, score in self._lexical_ranking(query_text, candidates)[:k]
+        ]
+
+    def _matching_documents(self, filters: Mapping[str, Any]) -> list[HybridDocument]:
+        return [
+            document
+            for document in self._documents
+            if all(document.metadata.get(key) == value for key, value in filters.items())
+        ]
+
+    def _lexical_ranking(
+        self,
+        query_text: str,
+        candidates: list[HybridDocument],
+    ) -> list[tuple[str, float]]:
+        if not candidates:
+            return []
+
+        scores = self._bm25_scores(tokenize(query_text), candidates)
+        return sorted(
+            ((document_id, score) for document_id, score in scores.items() if score > 0.0),
+            key=lambda item: (-item[1], item[0]),
+        )
 
     def _bm25_scores(
         self,

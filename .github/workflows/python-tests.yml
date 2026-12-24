@@ -29,3 +29,11 @@ jobs:
 
       - name: Enforce retrieval quality floor
         run: python semantic_search/quality_gate.py
+
+      - name: Check recorded retrieval comparison
+        run: python semantic_search/strategy_evaluation.py --check
+
+      - name: Confirm regenerated results are byte-identical
+        run: |
+          python semantic_search/strategy_evaluation.py --write
+          git diff --exit-code -- semantic_search/evaluation_results.json

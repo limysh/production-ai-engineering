@@ -1,0 +1,8 @@
+# Only for build_vectors.py. Tests, CI and the evaluation need none of these.
+huggingface-hub==2.8.0
+numpy==2.4.6
+safetensors==0.8.0
+sentence-transformers==6.3.0
+tokenizers==0.23.3
+torch==2.16.0
+transformers==5.27.1
